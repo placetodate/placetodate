@@ -1,0 +1,21 @@
+
+import { initializeApp } from 'firebase/app';
+import { getFirestore, collection, addDoc, doc, setDoc } from 'firebase/firestore';
+import { getAuth } from 'firebase/auth';
+
+// Configuration from firebase.js (hardcoded or we can try to import, but hardcoding is safer for a script if environment is tricky)
+// I will assume standard dev config or placeholder. 
+// Actually, I should inspect src/firebase.js to get the config first? 
+// Or better, I'll just write a script that imports from valid paths if I can.
+// But node execution of local src files is hard due to JSX/browser specifics in firebase.js.
+// Safest bet: I'll create a script that runs INSIDE the browser via a temporary component or just asking the user to run it?
+// No, I can run it if I know the config.
+// Let's look at src/firebase.js first to see if I can easily replicate the config.
+// ... Actually, I'll just look at firebase.js now.
+
+// Wait, I can't look and write in the same turn easily without risking context loss. 
+// I'll take a safe guess that I can't easily run node scripts because of auth/environment.
+// BETTER APPROACH: Add a temporary "Seed Users" button to the Settings page or Discover page for the user to click.
+// This guarantees it runs in the correct environment with valid auth/config.
+
+console.log("Plan change: Implementing seed button in UI instead of node script.");

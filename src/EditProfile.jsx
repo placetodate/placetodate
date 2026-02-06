@@ -7,6 +7,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { db, auth, storage } from "./firebase";
 import { Link } from 'react-router-dom';
 import { resizeImage } from './utils/imageUtils';
+import { COUNTRIES, detectUserCountry, fetchCities } from './utils/locations';
 
 const EditProfile = () => {
 
@@ -42,10 +43,18 @@ const EditProfile = () => {
     const [name, setName] = useState('');
     const [gender, setGender] = useState('female');
     const [interestedIn, setInterestedIn] = useState('men');
+    const [country, setCountry] = useState(detectUserCountry());
     const [livingIn, setLivingIn] = useState('');
+    const [availableCities, setAvailableCities] = useState([]);
+    const [loadingCities, setLoadingCities] = useState(false);
+    const [showCityDropdown, setShowCityDropdown] = useState(false);
+    const [filteredCities, setFilteredCities] = useState([]);
+    const cityInputRef = useRef(null);
+    const dropdownRef = useRef(null);
     const [birthDate, setBirthDate] = useState('1995-06-15');
     const [bio, setBio] = useState('');
     const [selectedInterests, setSelectedInterests] = useState([]);
+    const [enableGeneralMatching, setEnableGeneralMatching] = useState(true);
     const [legalAgreed, setLegalAgreed] = useState(false);
     const [formErrors, setFormErrors] = useState({});
     const [error, setError] = useState('');
@@ -78,6 +87,47 @@ const EditProfile = () => {
         return () => unsubscribe();
     }, [navigate]);
 
+    // Effect to fetch cities when country changes
+    useEffect(() => {
+        const loadCities = async () => {
+            if (!country) {
+                setAvailableCities([]);
+                return;
+            }
+
+            setLoadingCities(true);
+            const cities = await fetchCities(country);
+            setAvailableCities(cities.sort());
+            setLoadingCities(false);
+        };
+        loadCities();
+    }, [country]);
+
+    // Filter cities when input changes
+    useEffect(() => {
+        if (!livingIn) {
+            setFilteredCities(availableCities);
+        } else {
+            const lower = livingIn.toLowerCase();
+            setFilteredCities(availableCities.filter(c => c.toLowerCase().includes(lower)));
+        }
+    }, [livingIn, availableCities]);
+
+    // Close dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
+                cityInputRef.current && !cityInputRef.current.contains(event.target)) {
+                setShowCityDropdown(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, []);
+
     const fetchUserProfile = async (uid) => {
         try {
             const docRef = doc(db, "users", uid);
@@ -97,11 +147,13 @@ const EditProfile = () => {
                 setIsProfileComplete(!!data.isProfileComplete);
                 setIsAvatarMode(!!data.isAvatarMode);
                 setAvatarId(data.avatarId || getAvatarId(uid));
+                setEnableGeneralMatching(data.enableGeneralMatching !== undefined ? data.enableGeneralMatching : true);
 
                 setInitialData({
                     name: data.name || '',
                     gender: data.gender || 'female',
                     interestedIn: data.interestedIn || 'men',
+                    country: data.country || '',
                     livingIn: data.livingIn || '',
                     birthDate: data.birthDate || '1995-06-15',
                     bio: data.bio || '',
@@ -109,8 +161,43 @@ const EditProfile = () => {
                     images: data.images || Array(6).fill(null),
                     imagePositions: data.imagePositions || Array(6).fill({ x: 50, y: 50 }),
                     isAvatarMode: !!data.isAvatarMode,
-                    avatarId: data.avatarId || getAvatarId(uid)
+                    avatarId: data.avatarId || getAvatarId(uid),
+                    enableGeneralMatching: data.enableGeneralMatching !== undefined ? data.enableGeneralMatching : true
                 });
+
+                // Set country state specifically
+                const savedCountry = data.country || '';
+                setCountry(savedCountry);
+
+                // If no country saved, try auto-detect (although default state handles initial load/empty profile)
+                if (!savedCountry) {
+                    const detected = detectUserCountry();
+                    if (detected) setCountry(detected);
+                }
+            } else {
+                // Handle new user / no profile doc
+                const defaultData = {
+                    name: user.displayName || '',
+                    gender: 'female',
+                    interestedIn: 'men',
+                    country: detectUserCountry() || '',
+                    livingIn: '',
+                    birthDate: '1995-06-15',
+                    bio: '',
+                    interests: [],
+                    images: Array(6).fill(null),
+                    imagePositions: Array(6).fill({ x: 50, y: 50 }),
+                    isAvatarMode: false,
+                    avatarId: getAvatarId(uid),
+                    enableGeneralMatching: true
+                };
+
+                // Set state
+                setName(defaultData.name);
+                setCountry(defaultData.country);
+                // Other fields have default initial state, but good to be explicit or just rely on defaults.
+                // Since we rely on initialData for checkDirty, we MUST set initialData.
+                setInitialData(defaultData);
             }
         } catch (error) {
             console.error("Error fetching profile:", error);
@@ -227,14 +314,16 @@ const EditProfile = () => {
             if (name !== initialData.name) return true;
             if (gender !== initialData.gender) return true;
             if (interestedIn !== initialData.interestedIn) return true;
+            if (country !== initialData.country) return true;
             if (livingIn !== initialData.livingIn) return true;
             if (birthDate !== initialData.birthDate) return true;
             if (bio !== initialData.bio) return true;
             if (isAvatarMode !== initialData.isAvatarMode) return true;
             if (avatarId !== initialData.avatarId) return true;
+            if (enableGeneralMatching !== initialData.enableGeneralMatching) return true;
 
             // Arrays comparison
-            if (JSON.stringify(selectedInterests.sort()) !== JSON.stringify(initialData.interests.sort())) return true;
+            if (JSON.stringify([...selectedInterests].sort()) !== JSON.stringify([...initialData.interests].sort())) return true;
             if (JSON.stringify(images) !== JSON.stringify(initialData.images)) return true;
             if (JSON.stringify(imagePositions) !== JSON.stringify(initialData.imagePositions)) return true;
 
@@ -242,7 +331,7 @@ const EditProfile = () => {
         };
 
         setIsDirty(checkDirty());
-    }, [name, gender, interestedIn, livingIn, birthDate, bio, selectedInterests, images, imagePositions, isAvatarMode, avatarId, initialData]);
+    }, [name, gender, interestedIn, country, livingIn, birthDate, bio, selectedInterests, images, imagePositions, isAvatarMode, avatarId, enableGeneralMatching, initialData]);
 
     const validateImages = (currentImages, avatarMode) => {
         if (!avatarMode && !currentImages.some(img => img !== null)) {
@@ -347,6 +436,7 @@ const EditProfile = () => {
                 name,
                 gender,
                 interestedIn,
+                country,
                 livingIn,
                 birthDate,
                 bio,
@@ -357,7 +447,8 @@ const EditProfile = () => {
                 updatedAt: new Date(),
                 email: user.email,
                 isAvatarMode,
-                avatarId: avatarId || getAvatarId(user.uid)
+                avatarId: avatarId || getAvatarId(user.uid),
+                enableGeneralMatching
             };
 
             await setDoc(doc(db, "users", user.uid), userData, { merge: true });
@@ -381,7 +472,6 @@ const EditProfile = () => {
     return (
         <div className="flex justify-center bg-soft-white font-display h-screen overflow-hidden">
             <div className="relative flex w-full max-w-[430px] flex-col h-full bg-soft-white shadow-xl border-x border-light-gray">
-                {/* Header - Fixed Height */}
                 {/* Header - Sticky */}
                 <div className="shrink-0 z-40 w-full flex items-center bg-white/80 backdrop-blur-md p-4 justify-between border-b border-border-light">
                     {!hideBackButton ? (
@@ -462,7 +552,6 @@ const EditProfile = () => {
                                                         </button>
                                                     )}
 
-                                                    {/* Spacer if first item to keep edit centered if we wanted, or just flex-between implies separation */}
                                                     {i === 0 && <div className="w-5"></div>}
 
                                                     <div
@@ -483,7 +572,6 @@ const EditProfile = () => {
                                                             <span className="material-symbols-outlined text-lg">arrow_forward</span>
                                                         </button>
                                                     )}
-                                                    {/* Spacer if last item */}
                                                     {!(i < 5 && images[i + 1]) && <div className="w-5"></div>}
                                                 </div>
                                             </>
@@ -506,7 +594,6 @@ const EditProfile = () => {
                                         onChange={(e) => {
                                             setIsAvatarMode(e.target.checked);
                                             if (e.target.checked) {
-                                                // Always pick a random one on toggle to be fresh
                                                 setAvatarId(getRandomAvatarId());
                                             }
                                         }}
@@ -607,23 +694,80 @@ const EditProfile = () => {
                                     <span className="material-symbols-outlined absolute right-4 top-4 text-primary pointer-events-none font-bold">keyboard_arrow_down</span>
                                 </div>
                             </div>
+
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">Country</label>
+                                <div className="relative">
+                                    <select
+                                        value={country}
+                                        onChange={(e) => {
+                                            setCountry(e.target.value);
+                                            setLivingIn(''); // Reset city when country changes
+                                        }}
+                                        className="w-full bg-white border border-border-light rounded-2xl h-14 px-4 text-base text-dark-gray appearance-none focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                    >
+                                        <option value="" disabled>Select country</option>
+                                        {Object.keys(COUNTRIES).map((c) => (
+                                            <option key={c} value={c}>{c}</option>
+                                        ))}
+                                    </select>
+                                    <span className="material-symbols-outlined absolute right-4 top-4 text-primary pointer-events-none font-bold">keyboard_arrow_down</span>
+                                </div>
+                            </div>
+
                             <div className="space-y-2">
                                 <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">Living In</label>
                                 <div className="relative">
-                                    <select
-                                        value={livingIn}
-                                        onChange={(e) => setLivingIn(e.target.value)}
-                                        className="w-full bg-white border border-border-light rounded-2xl h-14 px-4 text-base text-dark-gray appearance-none focus:outline-none focus:ring-2 focus:ring-primary/20"
-                                    >
-                                        <option disabled value="">Select city</option>
-                                        <option value="london">London</option>
-                                        <option value="paris">Paris</option>
-                                        <option value="new-york">New York</option>
-                                        <option value="berlin">Berlin</option>
-                                        <option value="tokyo">Tokyo</option>
-                                        <option value="tel-aviv">Tel Aviv</option>
-                                    </select>
-                                    <span className="material-symbols-outlined absolute right-4 top-4 text-primary pointer-events-none font-bold">keyboard_arrow_down</span>
+                                    <div className="relative">
+                                        <input
+                                            ref={cityInputRef}
+                                            value={livingIn}
+                                            onChange={(e) => {
+                                                setLivingIn(e.target.value);
+                                                setShowCityDropdown(true);
+                                            }}
+                                            onFocus={() => setShowCityDropdown(true)}
+                                            disabled={!country}
+                                            placeholder={!country ? "Select a country first" : loadingCities ? "Loading cities..." : "Type to search city..."}
+                                            className="w-full bg-white border border-border-light rounded-2xl h-14 px-4 text-base text-dark-gray focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-gray-50 disabled:text-gray-400 placeholder:text-gray-400"
+                                            autoComplete="off"
+                                        />
+
+                                        {/* Custom Dropdown */}
+                                        {showCityDropdown && country && !loadingCities && (
+                                            <div
+                                                ref={dropdownRef}
+                                                className="absolute z-50 w-full mt-1 bg-white border border-border-light rounded-2xl shadow-xl max-h-60 overflow-y-auto overflow-x-hidden animate-in fade-in zoom-in-95 duration-200"
+                                            >
+                                                {filteredCities.length > 0 ? (
+                                                    filteredCities.map((city, idx) => (
+                                                        <div
+                                                            key={`${city}-${idx}`}
+                                                            onClick={() => {
+                                                                setLivingIn(city);
+                                                                setShowCityDropdown(false);
+                                                            }}
+                                                            className="px-4 py-3 hover:bg-gray-50 cursor-pointer text-dark-gray text-base border-b border-gray-50 last:border-none flex items-center gap-2"
+                                                        >
+                                                            <span className="material-symbols-outlined text-gray-400 text-sm">location_on</span>
+                                                            {city}
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="px-4 py-3 text-medium-gray text-sm italic">
+                                                        No cities found
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {loadingCities && (
+                                            <div className="absolute right-4 top-4 size-5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                                        )}
+                                        {!loadingCities && (
+                                            <span className="material-symbols-outlined absolute right-4 top-4 text-primary pointer-events-none font-bold">search</span>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                             <div className="space-y-2">
@@ -656,6 +800,7 @@ const EditProfile = () => {
                                 {formErrors.birthDate && <p className="text-red-600 text-xs pl-1">{formErrors.birthDate}</p>}
                             </div>
                         </div>
+
                         <div className="space-y-4 pt-4">
                             <div className="flex items-center justify-between">
                                 <h3 className="text-lg font-bold tracking-tight text-dark-gray">Interests <span className="text-red-600">*</span></h3>
@@ -710,6 +855,30 @@ const EditProfile = () => {
                             <p className="text-right text-[10px] text-medium-gray font-medium uppercase tracking-widest px-2">{bio.length} / 250</p>
                         </div>
 
+                        {/* General Matching Checkbox */}
+                        <div className="bg-blue-50 rounded-2xl p-4 border border-blue-100 mt-4">
+                            <label className="flex items-start gap-3 cursor-pointer">
+                                <div className="relative flex items-center mt-1">
+                                    <input
+                                        type="checkbox"
+                                        className="peer sr-only"
+                                        checked={enableGeneralMatching}
+                                        onChange={(e) => setEnableGeneralMatching(e.target.checked)}
+                                    />
+                                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                                </div>
+                                <div className="flex-1">
+                                    <div className="flex items-center gap-2 mb-1">
+                                        <span className="material-symbols-outlined text-blue-600">all_inclusive</span>
+                                        <p className="font-bold text-dark-gray">Enable General Matching</p>
+                                    </div>
+                                    <p className="text-sm text-medium-gray">
+                                        Allow users to find you in the general "Discover" search, even if you don't share an event.
+                                    </p>
+                                </div>
+                            </label>
+                        </div>
+
                         {!isProfileComplete && (
                             <div className={`bg-gray-50 rounded-2xl p-4 border mt-4 ${formErrors.legal ? 'border-2 border-red-600' : 'border-border-light'}`}>
                                 <label className="flex items-start gap-3 cursor-pointer">
@@ -751,7 +920,7 @@ const EditProfile = () => {
                 <div className="shrink-0 max-w-[430px] mx-auto w-full px-6 py-4 bg-white border-t border-border-light z-10">
                     <button
                         onClick={handleSave}
-                        disabled={saving || Object.keys(formErrors).length > 0 || !isDirty}
+                        disabled={saving || Object.keys(formErrors).length > 0}
                         className="w-full bg-primary hover:brightness-105 active:scale-[0.98] text-white font-bold h-14 rounded-2xl shadow-xl shadow-primary/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none bg-gray-400"
                     >
                         {saving ? (

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { auth, db } from './firebase'; // Adjust paths as needed
 import { signOut } from 'firebase/auth';
 import { doc, updateDoc, getDoc, deleteDoc } from 'firebase/firestore';
+import { seedDatabase } from './utils/seeder';
 import BottomNav from './BottomNav';
 
 const Settings = () => {
@@ -100,6 +101,15 @@ const Settings = () => {
         navigate('/contact');
     };
 
+    const handleSeedDatabase = async () => {
+        if (!window.confirm("WARNING: This will delete ALL users and events. Are you sure?")) return;
+
+        setLoading(true);
+        const result = await seedDatabase();
+        setLoading(false);
+        alert(result.message);
+    };
+
     return (
         <div className="bg-background-light dark:bg-background-dark text-text-dark dark:text-white font-display min-h-screen flex justify-center transition-colors duration-300">
             <div className="relative flex h-full min-h-screen w-full max-w-md flex-col bg-background-light dark:bg-background-dark overflow-x-hidden shadow-2xl transition-colors duration-300">
@@ -181,6 +191,26 @@ const Settings = () => {
                             </label>
                         </div>
                     </div>
+
+                    {/* Safe Zone Section */}
+                    <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-8">Developer Tools</h3>
+
+                    {/* Seed Database Button */}
+                    <button
+                        onClick={handleSeedDatabase}
+                        disabled={loading}
+                        className="flex items-center gap-4 bg-white dark:bg-white/5 mx-4 mt-2 p-4 rounded-xl border border-yellow-200 dark:border-yellow-900/40 shadow-sm transition-all active:scale-95 w-[92%]"
+                    >
+                        <div className="flex items-center gap-4 flex-1">
+                            <div className="text-yellow-600 dark:text-yellow-400 flex items-center justify-center rounded-lg bg-yellow-50 dark:bg-yellow-900/20 shrink-0 size-10">
+                                <span className="material-symbols-outlined">database</span>
+                            </div>
+                            <div className="flex flex-col justify-center text-left">
+                                <p className="text-text-dark dark:text-white text-base font-medium leading-normal">Reset & Seed Data</p>
+                                <p className="text-yellow-600 dark:text-yellow-400 text-xs font-normal leading-tight">CAUTION: Wipes all data</p>
+                            </div>
+                        </div>
+                    </button>
 
                     {/* Account Actions Section */}
                     <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-8">Account Actions</h3>

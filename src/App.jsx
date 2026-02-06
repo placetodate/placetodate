@@ -18,6 +18,7 @@ import ContactUs from './ContactUs';
 import TermsOfService from './TermsOfService';
 import PrivacyPolicy from './PrivacyPolicy';
 import Matches from './Matches';
+import Discover from './Discover';
 
 function App() {
   useEffect(() => {
@@ -75,6 +76,8 @@ function App() {
           <Route path="/edit-event/:id" element={<ProtectedRoute><EditEvent /></ProtectedRoute>} />
           <Route path="/event-details/:id" element={<ProtectedRoute><EventDetails /></ProtectedRoute>} />
           <Route path="/profile/:uid" element={<ProtectedRoute><ProfileView /></ProtectedRoute>} />
+
+          <Route path="/discover" element={<ProtectedRoute><Discover /></ProtectedRoute>} />
 
           <Route path="/matches" element={<ProtectedRoute><Matches /></ProtectedRoute>} />
           <Route path="/messages" element={<ProtectedRoute><ChatList /></ProtectedRoute>} />
