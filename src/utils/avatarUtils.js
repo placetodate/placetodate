@@ -1,10 +1,10 @@
-const avatarGlob = import.meta.glob('../assets/avatars/*.jpg', { eager: true });
+const avatarGlob = import.meta.glob(['../assets/avatars/generated_avatar_*.png', '../assets/avatars/random_avatar_*.jpg'], { eager: true });
 const avatarMap = {};
 const avatarIds = [];
 
 // Populate map and ID list
 Object.keys(avatarGlob).forEach(path => {
-    // Extract filename as ID (e.g., 'uifaces-human-avatar (1).jpg')
+    // Extract filename as ID
     const id = path.split('/').pop();
     avatarMap[id] = avatarGlob[path].default;
     avatarIds.push(id);
