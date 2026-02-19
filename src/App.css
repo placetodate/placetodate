@@ -1,1 +1,12 @@
 /* App.css cleared for Tailwind CSS */
+/* Profile Card Shadow from Design */
+.profile-card-shadow {
+  box-shadow: 0 10px 25px -5px rgba(244, 37, 157, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+}
+
+.image-scrim-top {
+  background: linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, transparent 100%);
+}
+.image-scrim-bottom {
+  background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 100%);
+}

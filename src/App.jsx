@@ -19,6 +19,7 @@ import TermsOfService from './TermsOfService';
 import PrivacyPolicy from './PrivacyPolicy';
 import Matches from './Matches';
 import Discover from './Discover';
+import DiscoverSettings from './DiscoverSettings';
 
 function App() {
   useEffect(() => {
@@ -78,6 +79,7 @@ function App() {
           <Route path="/profile/:uid" element={<ProtectedRoute><ProfileView /></ProtectedRoute>} />
 
           <Route path="/discover" element={<ProtectedRoute><Discover /></ProtectedRoute>} />
+          <Route path="/discover-settings" element={<ProtectedRoute><DiscoverSettings /></ProtectedRoute>} />
 
           <Route path="/matches" element={<ProtectedRoute><Matches /></ProtectedRoute>} />
           <Route path="/messages" element={<ProtectedRoute><ChatList /></ProtectedRoute>} />

@@ -13,8 +13,43 @@ const Discover = () => {
     const [potentialMatches, setPotentialMatches] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentIndex, setCurrentIndex] = useState(0);
+    const [currentImageIndex, setCurrentImageIndex] = useState(0); // For photo gallery pagination
     const [showMatchAnimation, setShowMatchAnimation] = useState(false);
     const [matchedUser, setMatchedUser] = useState(null);
+
+    // Filter State
+    const [filterSettings, setFilterSettings] = useState(() => {
+        const saved = localStorage.getItem('discovery_settings');
+        return saved ? JSON.parse(saved) : {
+            ageMin: 18,
+            ageMax: 50,
+            isFullScreen: false
+        };
+    });
+
+    // Refresh settings on focus/mount
+    useEffect(() => {
+        const saved = localStorage.getItem('discovery_settings');
+        if (saved) {
+            setFilterSettings(JSON.parse(saved));
+        }
+    }, []); // Empty dependency array checks on mount. If we navigate back, component usually remounts.
+
+    // Derived state for filtered matches
+    const filteredMatches = useMemo(() => {
+        if (!potentialMatches.length) return [];
+
+        return potentialMatches.filter(user => {
+            if (!user.birthDate && !user.age) return true; // Keep if age unknown? Or filter out? Keep for now.
+
+            let age = user.age;
+            if (!age && user.birthDate) {
+                age = new Date().getFullYear() - new Date(user.birthDate).getFullYear();
+            }
+
+            return age >= filterSettings.ageMin && age <= filterSettings.ageMax;
+        });
+    }, [potentialMatches, filterSettings.ageMin, filterSettings.ageMax]);
 
 
 
@@ -154,8 +189,8 @@ const Discover = () => {
 
 
     const handleLike = async () => {
-        if (!user || potentialMatches.length === 0) return;
-        const targetUser = potentialMatches[currentIndex];
+        if (!user || filteredMatches.length === 0) return;
+        const targetUser = filteredMatches[currentIndex];
 
         try {
             // Write to likes collection
@@ -185,8 +220,8 @@ const Discover = () => {
 
 
     const handlePass = async () => {
-        if (!user || potentialMatches.length === 0) return;
-        const targetUser = potentialMatches[currentIndex];
+        if (!user || filteredMatches.length === 0) return;
+        const targetUser = filteredMatches[currentIndex];
 
         try {
             // Write to passes collection
@@ -203,14 +238,15 @@ const Discover = () => {
     };
 
     const nextCard = () => {
-        if (currentIndex < potentialMatches.length) {
+        if (currentIndex < filteredMatches.length) {
             setCurrentIndex(prev => prev + 1);
         }
     };
 
-    // Reset drag position when moving to next card
+    // Reset drag position and image index when moving to next card
     useEffect(() => {
         setDragOffset({ x: 0, y: 0 });
+        setCurrentImageIndex(0);
     }, [currentIndex]);
 
     const closeMatchAnimation = () => {
@@ -225,7 +261,14 @@ const Discover = () => {
         }
     };
 
-    const currentProfile = potentialMatches[currentIndex];
+    const currentProfile = filteredMatches[currentIndex];
+
+    // Reset index if out of bounds after filtering
+    useEffect(() => {
+        if (currentIndex >= filteredMatches.length && filteredMatches.length > 0) {
+            setCurrentIndex(0);
+        }
+    }, [filteredMatches.length]);
 
     if (loading) {
         return (
@@ -235,30 +278,188 @@ const Discover = () => {
         );
     }
 
-    return (
-        <div className="flex justify-center bg-soft-white font-display h-screen overflow-hidden">
-            <div className="relative flex w-full max-w-[430px] flex-col h-full bg-soft-white shadow-xl border-x border-border-light">
-
-                {/* Header */}
-                <div className="shrink-0 z-40 w-full flex items-center bg-white/80 backdrop-blur-md p-4 justify-between border-b border-border-light">
-                    <div className="size-10"></div>
-                    <h2 className="text-text-dark text-lg font-bold leading-tight tracking-tight flex-1 text-center">Discover</h2>
-                    <div className="flex w-10 items-center justify-end">
-                        <div className="size-10 flex items-center justify-center text-primary">
-                            <span className="material-symbols-outlined">tune</span>
+    // Full Screen View
+    if (filterSettings.isFullScreen && currentProfile) {
+        return (
+            <div className="bg-background-light dark:bg-background-dark min-h-screen flex flex-col items-center font-display">
+                <div className="relative flex h-screen w-full max-w-[430px] flex-col overflow-hidden bg-black text-white shadow-xl">
+                    {/* Full-Screen Image Gallery Container */}
+                    <div className="absolute inset-0 z-0">
+                        <div
+                            className="h-full w-full bg-center bg-cover transition-all duration-300"
+                            style={{ backgroundImage: `url('${currentProfile.isAvatarMode && currentProfile.avatarId ? getAvatarUrl(currentProfile.avatarId) : (currentProfile.images?.[currentImageIndex] || currentProfile.images?.[0] || 'https://via.placeholder.com/400')}')` }}
+                        >
                         </div>
+
+                        {/* Pagination Click Areas */}
+                        <div className="absolute inset-0 flex z-20">
+                            <div
+                                className="w-1/2 h-full cursor-pointer"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    const images = currentProfile.images?.filter(img => img) || [];
+                                    if (images.length > 1) {
+                                        setCurrentImageIndex(prev => (prev - 1 + images.length) % images.length);
+                                    }
+                                }}
+                            ></div>
+                            <div
+                                className="w-1/2 h-full cursor-pointer"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    const images = currentProfile.images?.filter(img => img) || [];
+                                    if (images.length > 1) {
+                                        setCurrentImageIndex(prev => (prev + 1) % images.length);
+                                    }
+                                }}
+                            ></div>
+                        </div>
+                        {/* Scrims for text/button readability */}
+                        <div className="absolute top-0 left-0 right-0 h-32 image-scrim-top"></div>
+                        <div className="absolute bottom-0 left-0 right-0 h-64 image-scrim-bottom"></div>
+                    </div>
+
+                    {/* Top Navigation Bar Overlay */}
+                    <div className="relative z-10 flex items-center justify-between p-6 pt-12">
+                        <button
+                            onClick={() => navigate('/events')}
+                            className="flex items-center justify-center size-12 rounded-full bg-white/20 backdrop-blur-md text-white border border-white/20 hover:bg-white/30 transition-colors"
+                        >
+                            <span className="material-symbols-outlined">close</span>
+                        </button>
+                        {/* Pagination Indicators */}
+                        <div className="flex gap-1.5 bg-black/20 backdrop-blur-sm px-3 py-1.5 rounded-full z-30 pointer-events-none">
+                            {(currentProfile.images?.filter(img => img) || []).map((_, idx) => (
+                                <div
+                                    key={idx}
+                                    className={`h-1.5 rounded-full transition-all duration-300 ${idx === currentImageIndex ? 'w-6 bg-primary' : 'w-1.5 bg-white/50'}`}
+                                ></div>
+                            ))}
+                        </div>
+                        <button
+                            onClick={() => navigate('/discover-settings')}
+                            className="flex items-center justify-center size-12 rounded-full bg-white/20 backdrop-blur-md text-white border border-white/20 hover:bg-white/30 transition-colors"
+                        >
+                            <span className="material-symbols-outlined">tune</span>
+                        </button>
+                    </div>
+
+                    {/* Spacer to push content to bottom */}
+                    <div className="flex-grow"></div>
+
+                    {/* User Info Overlay */}
+                    <div className="relative z-10 px-6 pb-4">
+                        <div className="flex flex-col gap-1">
+                            <div className="flex items-center gap-2">
+                                <h1 className="text-3xl font-bold text-white tracking-tight">{currentProfile.name}, {currentProfile.age || (currentProfile.birthDate ? new Date().getFullYear() - new Date(currentProfile.birthDate).getFullYear() : '')}</h1>
+                                {currentProfile.isVerified && <span className="material-symbols-outlined text-blue-400 fill-current text-xl">verified</span>}
+                            </div>
+                            <div className="flex items-center gap-3 text-white/90 font-medium">
+                                <span className="flex items-center gap-1">
+                                    <span className="material-symbols-outlined text-sm">work</span>
+                                    {currentProfile.occupation || 'Member'}
+                                </span>
+                                <span className="h-1 w-1 rounded-full bg-white/50"></span>
+                                <span className="flex items-center gap-1">
+                                    <span className="material-symbols-outlined text-sm">location_on</span>
+                                    {currentProfile.livingIn || 'Unknown Location'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Bottom Action Bar */}
+                    <div className="relative z-10 p-6 pb-12">
+                        <div className="flex items-center gap-4">
+                            {/* Pass Button */}
+                            <button
+                                onClick={handlePass}
+                                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 shadow-xl hover:scale-110 transition-transform active:scale-95"
+                            >
+                                <span className="material-symbols-outlined text-3xl font-light">close</span>
+                            </button>
+                            {/* View Full Details (Primary CTA) */}
+                            <button
+                                onClick={() => navigate(`/profile/${currentProfile.id}`)}
+                                className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:bg-primary/90 transition-all active:scale-[0.98]"
+                            >
+                                <span className="material-symbols-outlined">person</span>
+                                <span>View Full Details</span>
+                            </button>
+                            {/* Like Button */}
+                            <button
+                                onClick={handleLike}
+                                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-white text-primary shadow-xl hover:scale-110 transition-transform active:scale-95"
+                            >
+                                <span className="material-symbols-outlined text-3xl fill-current">favorite</span>
+                            </button>
+                        </div>
+                        {/* Safe Area Spacer for modern phones */}
+                        <div className="h-4"></div>
                     </div>
                 </div>
 
-                {/* Main Content */}
-                <main className="flex-1 flex flex-col items-center justify-center p-4 relative w-full overflow-hidden">
+                {/* Match Overlay (Shared) */}
+                {showMatchAnimation && (
+                    <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center animate-in fade-in zoom-in duration-300">
+                        <h2 className="text-white text-5xl font-bold mb-8 animate-bounce font-display tracking-tight text-center">It's a Match!</h2>
+                        <div className="flex items-center gap-6 mb-10">
+                            <div className="size-24 rounded-full bg-cover bg-center border-4 border-white shadow-2xl" style={{ backgroundImage: `url('${userProfile?.images?.[0] || 'https://via.placeholder.com/150'}')` }}></div>
+                            <div className="size-16 bg-white rounded-full flex items-center justify-center animate-pulse shadow-xl">
+                                <span className="material-symbols-outlined text-4xl text-primary filled-icon">favorite</span>
+                            </div>
+                            <div className="size-24 rounded-full bg-cover bg-center border-4 border-white shadow-2xl" style={{ backgroundImage: `url('${matchedUser?.images?.[0] || 'https://via.placeholder.com/150'}')` }}></div>
+                        </div>
+                        <div className="flex flex-col gap-3 w-64">
+                            <button
+                                onClick={goToChat}
+                                className="w-full bg-primary text-white py-4 rounded-full font-bold shadow-lg hover:scale-105 transition-transform flex items-center justify-center gap-2"
+                            >
+                                <span className="material-symbols-outlined">chat_bubble</span> Say Hello
+                            </button>
+                            <button
+                                onClick={closeMatchAnimation}
+                                className="w-full bg-white/10 text-white py-3 rounded-full font-bold hover:bg-white/20 transition-colors"
+                            >
+                                Keep Exploring
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <div className="bg-background-light dark:bg-background-dark min-h-screen flex flex-col items-center font-display">
+            <div className="w-full max-w-[430px] flex flex-col h-full min-h-screen bg-white dark:bg-black shadow-xl">
+                {/* Header */}
+                <header className="sticky top-0 z-50 bg-white/80 dark:bg-black/80 backdrop-blur-md px-6 py-4 flex items-center justify-between border-b border-gray-100 dark:border-gray-800">
+                    <div className="flex items-center gap-2">
+                        <span className="material-symbols-outlined text-primary text-3xl font-bold">location_on</span>
+                        <h1 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">placeToDate</h1>
+                    </div>
+                    <button
+                        onClick={() => navigate('/discover-settings')}
+                        className="w-10 h-10 flex items-center justify-center rounded-full bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:scale-105 transition-transform"
+                    >
+                        <span className="material-symbols-outlined">tune</span>
+                    </button>
+                </header>
+
+                {/* Discovery Main Stack - Improved Responsiveness */}
+                <main className="flex-1 flex flex-col items-center justify-start pt-4 sm:justify-evenly px-4 py-2 relative overflow-hidden">
                     {!currentProfile ? (
                         <div className="text-center flex flex-col items-center gap-4 p-8">
-                            <div className="size-24 bg-gray-100 rounded-full flex items-center justify-center mb-2">
+                            <div className="size-24 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-2">
                                 <span className="material-symbols-outlined text-4xl text-gray-400">search_off</span>
                             </div>
-                            <h3 className="text-xl font-bold text-text-dark">No more profiles</h3>
-                            <p className="text-text-muted">Check back later for more people nearby!</p>
+                            <h3 className="text-xl font-bold text-text-dark dark:text-white">No more profiles</h3>
+                            <p className="text-text-muted">
+                                {potentialMatches.length > 0 && filteredMatches.length === 0
+                                    ? "Try adjusting your age filters."
+                                    : "Check back later for more people nearby!"}
+                            </p>
                             <div className="flex flex-col gap-2 mt-4">
                                 <button onClick={() => window.location.reload()} className="px-6 py-2 bg-primary text-white rounded-full font-bold shadow-md hover:brightness-105 transition-all">
                                     Refresh
@@ -266,93 +467,150 @@ const Discover = () => {
                             </div>
                         </div>
                     ) : (
-                        <div className="relative w-full h-full max-h-[600px] flex justify-center items-center">
-                            {/* Card Container with Drag Logic */}
-                            <div
-                                key={currentProfile.id}
-                                className={`relative w-full h-full rounded-3xl overflow-hidden shadow-2xl bg-white transition-transform duration-100 ${!isDragging ? 'transition-all duration-300' : ''}`}
-                                style={{
-                                    transform: `translateX(${dragOffset.x}px) rotate(${dragOffset.x * 0.05}deg)`,
-                                    cursor: isDragging ? 'grabbing' : 'grab'
-                                }}
-                                onMouseDown={handleDragStart}
-                                onMouseMove={handleDragMove}
-                                onMouseUp={handleDragEnd}
-                                onMouseLeave={handleDragEnd}
-                                onTouchStart={handleDragStart}
-                                onTouchMove={handleDragMove}
-                                onTouchEnd={handleDragEnd}
-                            >
-                                <img
-                                    src={currentProfile.isAvatarMode && currentProfile.avatarId ? getAvatarUrl(currentProfile.avatarId) : (currentProfile.images?.[0] || 'https://via.placeholder.com/400')}
-                                    className="w-full h-full object-cover pointer-events-none select-none"
-                                    alt={currentProfile.name}
-                                    draggable="false"
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none"></div>
+                        <>
+                            {/* Profile Card Container - Responsive Adjustments */}
+                            <div className="relative w-full max-w-md aspect-[3/4] sm:aspect-[4/5] md:aspect-[3/4] max-h-[60vh] sm:max-h-[65vh] transition-all duration-300 flex-shrink-1">
+                                {/* Profile Card */}
+                                <div
+                                    className="profile-card-shadow absolute inset-0 bg-white dark:bg-gray-800 rounded-xl overflow-hidden flex flex-col group cursor-grab active:cursor-grabbing"
+                                    style={{
+                                        transform: `translateX(${dragOffset.x}px) rotate(${dragOffset.x * 0.05}deg)`,
+                                        transition: isDragging ? 'none' : 'transform 0.3s ease-out'
+                                    }}
+                                    onMouseDown={handleDragStart}
+                                    onMouseMove={handleDragMove}
+                                    onMouseUp={handleDragEnd}
+                                    onMouseLeave={handleDragEnd}
+                                    onTouchStart={handleDragStart}
+                                    onTouchMove={handleDragMove}
+                                    onTouchEnd={handleDragEnd}
+                                >
+                                    {/* Image Section */}
+                                    <div className="relative flex-1 bg-gray-200 dark:bg-gray-700">
+                                        <div
+                                            className="absolute inset-0 w-full h-full bg-center bg-cover transition-all duration-300 pointer-events-none select-none"
+                                            style={{ backgroundImage: `url('${currentProfile.isAvatarMode && currentProfile.avatarId ? getAvatarUrl(currentProfile.avatarId) : (currentProfile.images?.[currentImageIndex] || currentProfile.images?.[0] || 'https://via.placeholder.com/400')}')` }}
+                                        ></div>
 
-                                {/* Like/Nope Stamps */}
-                                {dragOffset.x > 50 && (
-                                    <div className="absolute top-8 left-8 border-4 border-green-500 rounded-lg px-4 py-1 -rotate-12 z-20 opacity-80 animate-in zoom-in-50 duration-200">
-                                        <span className="text-4xl font-bold text-green-500 uppercase tracking-widest">Like</span>
-                                    </div>
-                                )}
-                                {dragOffset.x < -50 && (
-                                    <div className="absolute top-8 right-8 border-4 border-red-500 rounded-lg px-4 py-1 rotate-12 z-20 opacity-80 animate-in zoom-in-50 duration-200">
-                                        <span className="text-4xl font-bold text-red-500 uppercase tracking-widest">Nope</span>
-                                    </div>
-                                )}
+                                        {/* Pagination Click Areas (Regular View) */}
+                                        <div className="absolute inset-0 flex z-30">
+                                            <div
+                                                className="w-1/2 h-full cursor-pointer"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    console.log("Prev Image Clicked");
+                                                    const images = currentProfile.images?.filter(img => img) || [];
+                                                    if (images.length > 1) {
+                                                        setCurrentImageIndex(prev => (prev - 1 + images.length) % images.length);
+                                                    }
+                                                }}
+                                                onMouseDown={(e) => e.stopPropagation()}
+                                                onTouchStart={(e) => e.stopPropagation()}
+                                            ></div>
+                                            <div
+                                                className="w-1/2 h-full cursor-pointer"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    console.log("Next Image Clicked");
+                                                    const images = currentProfile.images?.filter(img => img) || [];
+                                                    if (images.length > 1) {
+                                                        setCurrentImageIndex(prev => (prev + 1) % images.length);
+                                                    }
+                                                }}
+                                                onMouseDown={(e) => e.stopPropagation()}
+                                                onTouchStart={(e) => e.stopPropagation()}
+                                            ></div>
+                                        </div>
 
-                                <div className="absolute bottom-0 inset-x-0 p-6 flex flex-col gap-1 text-white pb-24 pointer-events-none">
-                                    <div className="flex items-baseline gap-2">
-                                        <h2 className="text-3xl font-bold drop-shadow-md">{currentProfile.name}</h2>
-                                        <span className="text-xl font-medium opacity-90 drop-shadow-md">{currentProfile.birthDate ? new Date().getFullYear() - new Date(currentProfile.birthDate).getFullYear() : ''}</span>
-                                    </div>
-                                    <div className="flex items-center gap-1 opacity-90 mb-2 drop-shadow-md">
-                                        <span className="material-symbols-outlined text-sm">location_on</span>
-                                        <span className="text-sm font-medium">{currentProfile.livingIn || 'Unknown Location'}</span>
-                                    </div>
+                                        {/* Pagination Indicators */}
+                                        <div className="absolute top-4 left-0 right-0 flex justify-center gap-1.5 z-40 pointer-events-none">
+                                            {(currentProfile.images?.filter(img => img) || []).map((_, idx) => (
+                                                <div
+                                                    key={idx}
+                                                    className={`h-1 rounded-full transition-all duration-300 shadow-sm ${idx === currentImageIndex ? 'w-6 bg-white' : 'w-1.5 bg-white/50'}`}
+                                                ></div>
+                                            ))}
+                                        </div>
 
-                                    {currentProfile.bio && (
-                                        <p className="text-sm opacity-90 line-clamp-2 leading-relaxed mb-2 drop-shadow-md text-gray-100">{currentProfile.bio}</p>
-                                    )}
+                                        {/* Top Gradient Overlay */}
+                                        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/40 to-transparent pointer-events-none z-20"></div>
 
-                                    <div className="flex gap-2 flex-wrap">
-                                        {currentProfile.interests?.slice(0, 3).map((int, i) => (
-                                            <span key={i} className="text-[10px] font-bold uppercase tracking-wider bg-white/20 backdrop-blur-sm px-2 py-1 rounded-md border border-white/10 shadow-sm">
-                                                {int}
-                                            </span>
-                                        ))}
+                                        {/* Interest Tags on Image (Optional - showing location or fake event tag) */}
+                                        <div className="absolute top-4 left-4 flex flex-wrap gap-2 pointer-events-none z-20">
+                                            {currentProfile.livingIn && (
+                                                <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm border border-white/20">
+                                                    <span className="material-symbols-outlined text-primary text-[18px]">location_on</span>
+                                                    <span className="text-xs font-semibold text-gray-800 dark:text-white">{currentProfile.livingIn}</span>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Drag Indicators */}
+                                        {dragOffset.x > 50 && (
+                                            <div className="absolute top-12 left-8 border-4 border-green-500 rounded-lg px-4 py-1 -rotate-12 z-50 opacity-80 animate-in zoom-in-50 duration-200 pointer-events-none">
+                                                <span className="text-4xl font-bold text-green-500 uppercase tracking-widest">Like</span>
+                                            </div>
+                                        )}
+                                        {dragOffset.x < -50 && (
+                                            <div className="absolute top-12 right-8 border-4 border-red-500 rounded-lg px-4 py-1 rotate-12 z-50 opacity-80 animate-in zoom-in-50 duration-200 pointer-events-none">
+                                                <span className="text-4xl font-bold text-red-500 uppercase tracking-widest">Nope</span>
+                                            </div>
+                                        )}
+
+                                        {/* Bottom Info Gradient Overlay */}
+                                        <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-6 pb-6 pointer-events-none z-20">
+                                            <div className="flex items-baseline gap-2 text-white">
+                                                <h2 className="text-3xl font-bold drop-shadow-md">{currentProfile.name}</h2>
+                                                <span className="text-2xl font-light opacity-90 drop-shadow-md">{currentProfile.age || (currentProfile.birthDate ? new Date().getFullYear() - new Date(currentProfile.birthDate).getFullYear() : '')}</span>
+                                            </div>
+                                            {currentProfile.bio && (
+                                                <p className="text-white/90 text-sm mt-2 leading-relaxed max-w-[95%] line-clamp-2 drop-shadow-md">
+                                                    {currentProfile.bio}
+                                                </p>
+                                            )}
+                                            {/* Interests Chips */}
+                                            <div className="flex flex-wrap gap-2 mt-4">
+                                                {currentProfile.interests?.slice(0, 3).map((interest, i) => (
+                                                    <span key={i} className="bg-white/20 backdrop-blur-md text-white text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border border-white/30 shadow-sm">
+                                                        {interest}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 
-                                {/* Click zone for details (bottom area effectively blocked by buttons, so maybe top half?) 
-                                    Actually the whole card is draggable. We can check for a 'click' if drag distance was small.
-                                */}
+                                {/* Background Card (Stack Effect) */}
+                                <div className="absolute inset-0 bg-white dark:bg-gray-800 rounded-xl -z-10 translate-y-2 scale-[0.97] opacity-50 shadow-md"></div>
                             </div>
 
-                            {/* Action Buttons Overlay - Keep outside transform */}
-                            <div className="absolute bottom-6 left-0 right-0 flex justify-center items-center gap-6 z-20 pointer-events-auto">
+                            {/* Action Buttons Container */}
+                            <div className="w-full max-w-xs mt-6 mb-4 flex items-center justify-center gap-8 relative z-20">
+                                {/* Pass/Nope */}
                                 <button
                                     onClick={handlePass}
-                                    className="size-16 bg-white text-red-500 rounded-full flex items-center justify-center shadow-xl hover:scale-110 active:scale-95 transition-all border border-red-100"
+                                    className="w-16 h-16 flex items-center justify-center rounded-full bg-white dark:bg-gray-800 shadow-lg border border-gray-100 dark:border-gray-700 text-gray-400 hover:scale-110 active:scale-95 transition-all"
                                 >
-                                    <span className="material-symbols-outlined text-4xl">close</span>
+                                    <span className="material-symbols-outlined text-[32px] font-bold">close</span>
                                 </button>
+
+                                {/* Info Button (Optional, not in design but useful) */}
                                 <button
                                     onClick={() => navigate(`/profile/${currentProfile.id}`)}
-                                    className="size-12 bg-white text-blue-500 rounded-full flex items-center justify-center shadow-lg hover:scale-110 active:scale-95 transition-all"
+                                    className="w-12 h-12 flex items-center justify-center rounded-full bg-white dark:bg-gray-800 shadow-md text-blue-400 hover:scale-110 active:scale-95 transition-all"
                                 >
                                     <span className="material-symbols-outlined text-2xl">info</span>
                                 </button>
+
+                                {/* Like/Heart (Primary) */}
                                 <button
                                     onClick={handleLike}
-                                    className="size-16 bg-primary text-white rounded-full flex items-center justify-center shadow-xl hover:scale-110 active:scale-95 transition-all shadow-primary/30"
+                                    className="w-20 h-20 flex items-center justify-center rounded-full bg-primary shadow-xl shadow-primary/30 text-white hover:scale-110 active:scale-95 transition-transform"
                                 >
-                                    <span className="material-symbols-outlined text-4xl filled-icon">favorite</span>
+                                    <span className="material-symbols-outlined text-[40px] fill-[1]">favorite</span>
                                 </button>
                             </div>
-                        </div>
+                        </>
                     )}
                 </main>
 

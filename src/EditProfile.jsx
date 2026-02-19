@@ -8,6 +8,7 @@ import { db, auth, storage } from "./firebase";
 import { Link } from 'react-router-dom';
 import { resizeImage } from './utils/imageUtils';
 import { COUNTRIES, detectUserCountry, fetchCities } from './utils/locations';
+import BottomNav from './BottomNav';
 
 const EditProfile = () => {
 
@@ -984,6 +985,12 @@ const EditProfile = () => {
                                 </button>
                             </div>
                         </div>
+                    </div>
+                )}
+                {/* Bottom Nav for existing users */}
+                {isProfileComplete && (
+                    <div className="pb-20">
+                        <BottomNav />
                     </div>
                 )}
             </div>
