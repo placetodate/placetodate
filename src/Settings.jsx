@@ -12,6 +12,8 @@ const Settings = () => {
     const [loading, setLoading] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [isDarkMode, setIsDarkMode] = useState(false);
+    const [aiHelperEnabled, setAiHelperEnabled] = useState(false);
+    const [aiPersona, setAiPersona] = useState('Friendly');
     const user = auth.currentUser;
 
     useEffect(() => {
@@ -40,7 +42,10 @@ const Settings = () => {
                     const docRef = doc(db, 'users', user.uid);
                     const docSnap = await getDoc(docRef);
                     if (docSnap.exists()) {
-                        setIsFrozen(docSnap.data().isFrozen || false);
+                        const data = docSnap.data();
+                        setIsFrozen(data.isFrozen || false);
+                        setAiHelperEnabled(data.aiHelperEnabled || false);
+                        setAiPersona(data.aiPersona || 'Friendly');
                     }
                 } catch (error) {
                     console.error("Error fetching user data:", error);
@@ -70,6 +75,32 @@ const Settings = () => {
                 console.error("Error updating freeze status:", error);
                 // Revert if error
                 setIsFrozen(!newValue);
+            }
+        }
+    };
+
+    const handleAiHelperToggle = async (e) => {
+        const newValue = e.target.checked;
+        setAiHelperEnabled(newValue);
+        if (user) {
+            try {
+                const docRef = doc(db, 'users', user.uid);
+                await updateDoc(docRef, { aiHelperEnabled: newValue });
+            } catch (error) {
+                console.error("Error updating AI Helper status:", error);
+                setAiHelperEnabled(!newValue);
+            }
+        }
+    };
+
+    const handlePersonaChange = async (persona) => {
+        setAiPersona(persona);
+        if (user) {
+            try {
+                const docRef = doc(db, 'users', user.uid);
+                await updateDoc(docRef, { aiPersona: persona });
+            } catch (error) {
+                console.error("Error updating AI Persona:", error);
             }
         }
     };
@@ -199,42 +230,94 @@ const Settings = () => {
                         </div>
                     </div>
 
-                    {/* Safe Zone Section */}
-                    <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-8">Developer Tools</h3>
+                    {/* AI Helper Configuration */}
+                    <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-6">AI Companion</h3>
 
-                    {/* Seed Database Button */}
-                    <button
-                        onClick={handleSeedDatabase}
-                        disabled={loading}
-                        className="flex items-center gap-4 bg-white dark:bg-white/5 mx-4 mt-2 p-4 rounded-xl border border-yellow-200 dark:border-yellow-900/40 shadow-sm transition-all active:scale-95 w-[92%]"
-                    >
+                    {/* AI Helper Toggle */}
+                    <div className="flex items-center gap-4 bg-white dark:bg-white/5 mx-4 mt-2 p-4 rounded-xl border border-gray-100 dark:border-white/10 shadow-sm transition-colors">
                         <div className="flex items-center gap-4 flex-1">
-                            <div className="text-yellow-600 dark:text-yellow-400 flex items-center justify-center rounded-lg bg-yellow-50 dark:bg-yellow-900/20 shrink-0 size-10">
-                                <span className="material-symbols-outlined">database</span>
+                            <div className="text-purple-600 dark:text-purple-400 flex items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-900/20 shrink-0 size-12">
+                                <span className="material-symbols-outlined">smart_toy</span>
                             </div>
-                            <div className="flex flex-col justify-center text-left">
-                                <p className="text-text-dark dark:text-white text-base font-medium leading-normal">Reset & Seed Data</p>
-                                <p className="text-yellow-600 dark:text-yellow-400 text-xs font-normal leading-tight">CAUTION: Wipes all data</p>
+                            <div className="flex flex-col justify-center">
+                                <p className="text-text-dark dark:text-white text-base font-medium leading-normal">AI Wingman</p>
+                                <p className="text-purple-600 dark:text-purple-400 text-sm font-normal leading-tight">Get chat suggestions</p>
                             </div>
                         </div>
-                    </button>
+                        <div className="shrink-0">
+                            <label className="relative flex h-[31px] w-[51px] cursor-pointer items-center rounded-full border-none bg-gray-200 dark:bg-white/20 p-0.5 transition-colors duration-200 has-[:checked]:bg-primary">
+                                <div className={`h-[27px] w-[27px] rounded-full bg-white shadow-md transform transition-transform duration-200 ${aiHelperEnabled ? 'translate-x-[20px]' : 'translate-x-0'}`}></div>
+                                <input
+                                    className="hidden"
+                                    type="checkbox"
+                                    checked={aiHelperEnabled}
+                                    onChange={handleAiHelperToggle}
+                                />
+                            </label>
+                        </div>
+                    </div>
 
-                    {/* Add Dummy Users Button */}
-                    <button
-                        onClick={handleAddDummyUsers}
-                        disabled={loading}
-                        className="flex items-center gap-4 bg-white dark:bg-white/5 mx-4 mt-2 p-4 rounded-xl border border-blue-200 dark:border-blue-900/40 shadow-sm transition-all active:scale-95 w-[92%]"
-                    >
-                        <div className="flex items-center gap-4 flex-1">
-                            <div className="text-blue-600 dark:text-blue-400 flex items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-900/20 shrink-0 size-10">
-                                <span className="material-symbols-outlined">group_add</span>
-                            </div>
-                            <div className="flex flex-col justify-center text-left">
-                                <p className="text-text-dark dark:text-white text-base font-medium leading-normal">Add Dummy Users (Israel)</p>
-                                <p className="text-blue-600 dark:text-blue-400 text-xs font-normal leading-tight">Adds 20 users for testing</p>
+                    {/* Persona Selection */}
+                    {aiHelperEnabled && (
+                        <div className="flex flex-col gap-2 bg-white dark:bg-white/5 mx-4 mt-2 p-4 rounded-xl border border-gray-100 dark:border-white/10 shadow-sm transition-colors">
+                            <p className="text-text-dark dark:text-white text-base font-medium leading-normal mb-2">Choose Personality</p>
+                            <div className="grid grid-cols-2 gap-2">
+                                {['Gentlemen', 'Don Juan', 'Friendly', 'Funny', 'Humor'].map((persona) => (
+                                    <button
+                                        key={persona}
+                                        onClick={() => handlePersonaChange(persona)}
+                                        className={`p-2 rounded-lg text-sm font-medium transition-all ${aiPersona === persona
+                                                ? 'bg-primary text-white shadow-md'
+                                                : 'bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/20'
+                                            }`}
+                                    >
+                                        {persona}
+                                    </button>
+                                ))}
                             </div>
                         </div>
-                    </button>
+                    )}
+
+                    {/* Safe Zone Section - Developer Tools (Admins Only) */}
+                    {user && user.email === 'placetodate1@gmail.com' && (
+                        <>
+                            <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-8">Developer Tools</h3>
+
+                            {/* Seed Database Button */}
+                            <button
+                                onClick={handleSeedDatabase}
+                                disabled={loading}
+                                className="flex items-center gap-4 bg-white dark:bg-white/5 mx-4 mt-2 p-4 rounded-xl border border-yellow-200 dark:border-yellow-900/40 shadow-sm transition-all active:scale-95 w-[92%]"
+                            >
+                                <div className="flex items-center gap-4 flex-1">
+                                    <div className="text-yellow-600 dark:text-yellow-400 flex items-center justify-center rounded-lg bg-yellow-50 dark:bg-yellow-900/20 shrink-0 size-10">
+                                        <span className="material-symbols-outlined">database</span>
+                                    </div>
+                                    <div className="flex flex-col justify-center text-left">
+                                        <p className="text-text-dark dark:text-white text-base font-medium leading-normal">Reset & Seed Data</p>
+                                        <p className="text-yellow-600 dark:text-yellow-400 text-xs font-normal leading-tight">CAUTION: Wipes all data</p>
+                                    </div>
+                                </div>
+                            </button>
+
+                            {/* Add Dummy Users Button */}
+                            <button
+                                onClick={handleAddDummyUsers}
+                                disabled={loading}
+                                className="flex items-center gap-4 bg-white dark:bg-white/5 mx-4 mt-2 p-4 rounded-xl border border-blue-200 dark:border-blue-900/40 shadow-sm transition-all active:scale-95 w-[92%]"
+                            >
+                                <div className="flex items-center gap-4 flex-1">
+                                    <div className="text-blue-600 dark:text-blue-400 flex items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-900/20 shrink-0 size-10">
+                                        <span className="material-symbols-outlined">group_add</span>
+                                    </div>
+                                    <div className="flex flex-col justify-center text-left">
+                                        <p className="text-text-dark dark:text-white text-base font-medium leading-normal">Add Dummy Users (Israel)</p>
+                                        <p className="text-blue-600 dark:text-blue-400 text-xs font-normal leading-tight">Adds 20 users for testing</p>
+                                    </div>
+                                </div>
+                            </button>
+                        </>
+                    )}
 
                     {/* Account Actions Section */}
                     <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-8">Account Actions</h3>

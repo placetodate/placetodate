@@ -1,8 +1,40 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    
+    // Helper function to check if user is admin
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'placetodate1@gmail.com';
+    }
+
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Profile Images
+    // - Read: Authenticated so users can see each other
+    // - Write: Owner only or Admin
+    match /profile_images/{userId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+    }
+    
+    // Allow admin to list/delete for cleanup
     match /{allPaths=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if isAdmin();
+    }
+
+    // Event Images (General upload, ideally should be structured by eventId or userId, but currently flat/timebased)
+    // Current path: events/{filename}
+    match /events/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null; // Authenticated users can upload event images
+    }
+
+    // Fallback (deny others)
+    match /{allPaths=**} {
+      allow read, write: if false; 
     }
   }
 }

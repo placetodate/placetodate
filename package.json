@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@tailwindcss/forms": "^0.5.11",
-    "firebase": "^12.8.0",
+    "firebase": "^12.9.0",
     "leaflet": "^1.9.4",
     "leaflet-geosearch": "^4.2.2",
     "qrcode.react": "^4.2.0",

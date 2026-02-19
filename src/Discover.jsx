@@ -137,15 +137,24 @@ const Discover = () => {
 
             let candidates = querySnapshot.docs.map(d => ({ id: d.id, ...d.data() }));
 
-            // Filter by Gender Preference (Client Side)
-            if (interestedIn !== 'everyone') {
-                const targetGender = interestedIn === 'men' ? 'male' : (interestedIn === 'women' ? 'female' : null);
-                if (targetGender) {
-                    console.log(`Filtering for gender: ${targetGender}`);
-                    candidates = candidates.filter(user => user.gender === targetGender);
+            // Filter by Gender Compatibility (Two-Way)
+            candidates = candidates.filter(candidate => {
+                // 1. Check if candidate matches MY interest
+                if (interestedIn === 'men' && candidate.gender !== 'male') return false;
+                if (interestedIn === 'women' && candidate.gender !== 'female') return false;
+
+                // 2. Check if I match CANDIDATE'S interest
+                // If I am male, they must be interested in 'men' or 'everyone'
+                // If I am female, they must be interested in 'women' or 'everyone'
+                const myGenderTerm = myGender === 'male' ? 'men' : 'women';
+                if (candidate.interestedIn && candidate.interestedIn !== 'everyone' && candidate.interestedIn !== myGenderTerm) {
+                    return false;
                 }
-            }
+
+                return true;
+            });
             const genderFilteredCount = candidates.length;
+            console.log(`After Gender Compatibility Filter: ${genderFilteredCount}`);
 
             // Filter by Country (Same Country Only)
             if (userData.country) {
@@ -192,6 +201,12 @@ const Discover = () => {
         if (!user || filteredMatches.length === 0) return;
         const targetUser = filteredMatches[currentIndex];
 
+        // Animate off screen if triggered by button (not drag)
+        if (dragOffset.x === 0) {
+            setDragOffset({ x: window.innerWidth, y: 0 });
+            await new Promise(resolve => setTimeout(resolve, 300));
+        }
+
         try {
             // Write to likes collection
             const likeId = `${user.uid}_${targetUser.id}`;
@@ -214,6 +229,8 @@ const Discover = () => {
 
         } catch (error) {
             console.error("Error liking user:", error);
+            // Advance even on error to prevent being stuck
+            nextCard();
         }
     };
 
@@ -223,6 +240,12 @@ const Discover = () => {
         if (!user || filteredMatches.length === 0) return;
         const targetUser = filteredMatches[currentIndex];
 
+        // Animate off screen if triggered by button (not drag)
+        if (dragOffset.x === 0) {
+            setDragOffset({ x: -window.innerWidth, y: 0 });
+            await new Promise(resolve => setTimeout(resolve, 300));
+        }
+
         try {
             // Write to passes collection
             await addDoc(collection(db, "passes"), {
@@ -230,9 +253,9 @@ const Discover = () => {
                 to: targetUser.id,
                 timestamp: new Date()
             });
-            nextCard();
         } catch (error) {
             console.error("Error passing user:", error);
+        } finally {
             nextCard();
         }
     };
@@ -448,7 +471,7 @@ const Discover = () => {
                 </header>
 
                 {/* Discovery Main Stack - Improved Responsiveness */}
-                <main className="flex-1 flex flex-col items-center justify-start pt-4 sm:justify-evenly px-4 py-2 relative overflow-hidden">
+                <main className="flex-1 flex flex-col items-center justify-start pt-4 sm:justify-evenly px-4 py-2 pb-24 relative overflow-hidden">
                     {!currentProfile ? (
                         <div className="text-center flex flex-col items-center gap-4 p-8">
                             <div className="size-24 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-2">
@@ -475,7 +498,8 @@ const Discover = () => {
                                     className="profile-card-shadow absolute inset-0 bg-white dark:bg-gray-800 rounded-xl overflow-hidden flex flex-col group cursor-grab active:cursor-grabbing"
                                     style={{
                                         transform: `translateX(${dragOffset.x}px) rotate(${dragOffset.x * 0.05}deg)`,
-                                        transition: isDragging ? 'none' : 'transform 0.3s ease-out'
+                                        transition: isDragging ? 'none' : 'transform 0.3s ease-out',
+                                        touchAction: 'none'
                                     }}
                                     onMouseDown={handleDragStart}
                                     onMouseMove={handleDragMove}

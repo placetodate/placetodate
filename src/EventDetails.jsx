@@ -17,6 +17,7 @@ const EventDetails = () => {
     const [attendeesData, setAttendeesData] = useState([]);
     const [showCopyFeedback, setShowCopyFeedback] = useState(false);
     const [showShareModal, setShowShareModal] = useState(false);
+    const [isJoining, setIsJoining] = useState(false);
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -85,23 +86,32 @@ const EventDetails = () => {
     };
 
     const handleJoinEvent = async () => {
+        console.log("Join Event Clicked");
         if (!user) {
+            console.log("No user, redirecting to login");
             navigate('/login');
             return;
         }
+        setIsJoining(true);
         try {
+            console.log("Updating document...");
             const docRef = doc(db, "events", id);
             await updateDoc(docRef, {
                 attendees: arrayUnion(user.uid)
             });
+            console.log("Joined successfully");
             setHasJoined(true);
         } catch (error) {
             console.error("Error joining event:", error);
+            alert("Failed to join event. Please try again.");
+        } finally {
+            setIsJoining(false);
         }
     };
 
     const handleLeaveEvent = async () => {
         if (!user) return;
+        setIsJoining(true);
 
         try {
             const docRef = doc(db, "events", id);
@@ -111,6 +121,8 @@ const EventDetails = () => {
             setHasJoined(false);
         } catch (error) {
             console.error("Error leaving event:", error);
+        } finally {
+            setIsJoining(false);
         }
     };
 
@@ -309,22 +321,36 @@ const EventDetails = () => {
 
                 {/* Footer Join Button - Sticky */}
                 {/* Footer Join/Leave Button - Sticky */}
-                <div className="shrink-0 w-full pt-4 pb-4 px-6 bg-background-light dark:bg-background-dark border-t border-border-light dark:border-white/10 z-20 mb-[85px] transition-colors duration-300">
+                <div className="shrink-0 w-full pt-4 pb-4 px-6 bg-background-light dark:bg-background-dark border-t border-border-light dark:border-white/10 relative z-[60] mb-28 transition-colors duration-300">
                     {hasJoined ? (
                         <button
                             onClick={handleLeaveEvent}
-                            className="w-full h-14 bg-red-50 dark:bg-red-500/10 text-red-500 border-2 border-red-100 dark:border-red-500/20 hover:bg-red-100 dark:hover:bg-red-500/20 text-lg font-extrabold rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2"
+                            disabled={isJoining}
+                            className={`w-full h-14 bg-red-50 dark:bg-red-500/10 text-red-500 border-2 border-red-100 dark:border-red-500/20 hover:bg-red-100 dark:hover:bg-red-500/20 text-lg font-extrabold rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 ${isJoining ? 'opacity-70 cursor-not-allowed' : ''}`}
                         >
-                            <span className="material-symbols-outlined">cancel</span>
-                            Leave Event
+                            {isJoining ? (
+                                <div className="size-6 border-2 border-red-500 border-t-transparent rounded-full animate-spin"></div>
+                            ) : (
+                                <>
+                                    <span className="material-symbols-outlined">cancel</span>
+                                    Leave Event
+                                </>
+                            )}
                         </button>
                     ) : (
                         <button
                             onClick={handleJoinEvent}
-                            className="w-full h-14 bg-primary hover:bg-primary/90 text-white text-lg font-extrabold rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2"
+                            disabled={isJoining}
+                            className={`w-full h-14 bg-primary hover:bg-primary/90 text-white text-lg font-extrabold rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 ${isJoining ? 'opacity-70 cursor-not-allowed' : ''}`}
                         >
-                            <span className="material-symbols-outlined">confirmation_number</span>
-                            Join Event
+                            {isJoining ? (
+                                <div className="size-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                            ) : (
+                                <>
+                                    <span className="material-symbols-outlined">confirmation_number</span>
+                                    Join Event
+                                </>
+                            )}
                         </button>
                     )}
                 </div>

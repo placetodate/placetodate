@@ -1,5 +1,6 @@
-import { db } from '../firebase';
+import { db, storage } from '../firebase';
 import { collection, getDocs, writeBatch, doc } from 'firebase/firestore';
+import { ref, listAll, deleteObject } from "firebase/storage";
 
 // Helper to generate random integers
 const getRandomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -126,29 +127,49 @@ export const seedDatabase = async () => {
         console.log("Starting database seed...");
         const batch = writeBatch(db);
 
-        // 1. DELETE EXISTING USERS
-        const usersRef = collection(db, 'users');
-        const usersSnapshot = await getDocs(usersRef);
-        usersSnapshot.forEach((doc) => {
-            batch.delete(doc.ref);
-        });
-        console.log(`Prepared to delete ${usersSnapshot.size} users.`);
+        // 1. DELETE EXISTING DATA FROM ALL COLLECTIONS
+        const collectionsToDelete = ['users', 'events', 'matches', 'chats', 'likes', 'passes', 'dislikes', 'reports'];
 
-        // 2. DELETE EXISTING EVENTS
-        const eventsRef = collection(db, 'events');
-        const eventsSnapshot = await getDocs(eventsRef);
-        eventsSnapshot.forEach((doc) => {
-            batch.delete(doc.ref);
-        });
-        console.log(`Prepared to delete ${eventsSnapshot.size} events.`);
+        for (const colName of collectionsToDelete) {
+            const colRef = collection(db, colName);
+            const snapshot = await getDocs(colRef);
+            if (snapshot.size > 0) {
+                console.log(`Deleting ${snapshot.size} documents from ${colName}...`);
+                const deleteBatch = writeBatch(db);
+                snapshot.forEach((doc) => {
+                    deleteBatch.delete(doc.ref);
+                });
+                await deleteBatch.commit();
+            }
+        }
+        console.log("Firestore collections cleared.");
 
-        // Commit deletions first if many, but for batch we can mix. 
-        // Firestore batch max is 500 operations. If we have lots of data this might fail, 
-        // but for dev environment it's likely fine.
-        // We'll create a new batch for additions to be safe if deletions were many.
-        if (usersSnapshot.size + eventsSnapshot.size > 0) {
-            await batch.commit();
-            console.log("Deletion complete.");
+        // 2. DELETE STORAGE FILES (Best effort - client side listing is limited)
+        // We will try to list and delete from known paths
+        // Note: This requires "list" permission in storage.rules
+        try {
+            // events/
+            const eventsRef = ref(storage, 'events');
+            const eventsList = await listAll(eventsRef);
+            await Promise.all(eventsList.items.map(item => deleteObject(item)));
+            // folder deletion is not explicit in firebase storage, just empty it.
+            // recursing into subfolders if any (though currently we store flat or simple)
+
+            // profile_images/ - this is structured as profile_images/{userId}/...
+            // We can't easily list root 'profile_images' if we don't know userIds, 
+            // but we can try listing if permission allows.
+            const profilesRef = ref(storage, 'profile_images');
+            const profilesList = await listAll(profilesRef);
+
+            // profilesList.prefixes contains the user folders
+            for (const folderRef of profilesList.prefixes) {
+                const userFiles = await listAll(folderRef);
+                await Promise.all(userFiles.items.map(item => deleteObject(item)));
+            }
+            console.log("Storage cleared (events and profile_images).");
+        } catch (err) {
+            console.warn("Storage deletion warning (might need permissions):", err);
+            // Don't fail the whole seed if storage fails
         }
 
         // 3. CREATE DUMMY USERS

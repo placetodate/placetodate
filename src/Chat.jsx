@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getAvatar, getAvatarUrl } from './utils/avatarUtils';
 import { doc, getDoc, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
-import { db, auth } from "./firebase";
+import { getAI, getGenerativeModel } from "firebase/ai";
+import { db, auth, vertexAI } from "./firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import BottomNav from './BottomNav';
 
@@ -11,16 +12,32 @@ const Chat = () => {
     const navigate = useNavigate();
     const [user, setUser] = useState(null); // The other user
     const [currentUser, setCurrentUser] = useState(null);
+    const [currentUserProfile, setCurrentUserProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [messageInput, setMessageInput] = useState('');
     const [messages, setMessages] = useState([]);
     const [matchEvent, setMatchEvent] = useState(null);
+    const [aiHelperEnabled, setAiHelperEnabled] = useState(false);
+    const [aiPersona, setAiPersona] = useState('Friendly');
+    const [isGeneratingAi, setIsGeneratingAi] = useState(false);
     const scrollRef = useRef(null);
 
-    // Auth State
+    // Auth State & Current User Profile
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (user) => {
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
             setCurrentUser(user);
+            if (user) {
+                // Fetch full profile for AI context
+                try {
+                    const docRef = doc(db, "users", user.uid);
+                    const docSnap = await getDoc(docRef);
+                    if (docSnap.exists()) {
+                        setCurrentUserProfile(docSnap.data());
+                    }
+                } catch (error) {
+                    console.error("Error fetching current user profile:", error);
+                }
+            }
         });
         return () => unsubscribe();
     }, []);
@@ -104,7 +121,23 @@ const Chat = () => {
         fetchCurrentProfile();
     }, [currentUser]);
 
-    const [currentUserProfile, setCurrentUserProfile] = useState(null);
+    // Fetch AI Settings
+    useEffect(() => {
+        if (currentUser) {
+            const fetchSettings = async () => {
+                const docRef = doc(db, "users", currentUser.uid);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    setAiHelperEnabled(data.aiHelperEnabled || false);
+                    setAiPersona(data.aiPersona || 'Friendly');
+                }
+            };
+            fetchSettings();
+        }
+    }, [currentUser]);
+
+
 
     // Listen for Messages
     useEffect(() => {
@@ -164,6 +197,63 @@ const Chat = () => {
     const handleKeyDown = (e) => {
         if (e.key === 'Enter') {
             handleSendMessage();
+        }
+    };
+
+    const handleAiGenerate = async () => {
+        if (!vertexAI || !currentUser || !user) return;
+
+        setIsGeneratingAi(true);
+        try {
+            const model = getGenerativeModel(vertexAI, { model: "gemini-2.0-flash" });
+
+            // Context construction
+            const recentMessages = messages.slice(-10).map(m =>
+                `${m.senderId === currentUser.uid ? 'Me' : user.name}: ${m.text}`
+            ).join('\n');
+
+            const myDetails = currentUserProfile ? `
+            My Name: ${currentUserProfile.name || 'Unknown'}
+            My Age: ${currentUserProfile.age || 'Unknown'}
+            My Bio: ${currentUserProfile.bio || 'Not provided'}
+            My Interests: ${currentUserProfile.interests ? currentUserProfile.interests.join(', ') : 'None'}
+            ` : '';
+
+            const partnerDetails = user ? `
+            Partner Name: ${user.name || 'Unknown'}
+            Partner Age: ${user.age || 'Unknown'}
+            Partner Bio: ${user.bio || 'Not provided'}
+            Partner Interests: ${user.interests ? user.interests.join(', ') : 'None'}
+            ` : '';
+
+            const prompt = `You are an expert dating assistant on the app "Placetodate".
+            You are helping me (Me) reply to a chat with ${user.name}. 
+            
+            My Profile Details:
+            ${myDetails}
+
+            Partner's Profile Details:
+            ${partnerDetails}
+
+            My selected persona is: ${aiPersona}.
+            
+            Here is the recent conversation:
+            ${recentMessages}
+            
+            Suggest a short, engaging reply that fits my persona and reacts to the conversation history.
+            Keep it natural and relevant to a dating context.
+            Reply ONLY with the message text, no quotes or explanations.`;
+
+            const result = await model.generateContent(prompt);
+            const response = result.response;
+            const text = response.text();
+
+            setMessageInput(text.trim());
+        } catch (error) {
+            console.error("Error generating AI response:", error);
+            alert("Failed to generate AI response. Please try again.");
+        } finally {
+            setIsGeneratingAi(false);
         }
     };
 
@@ -280,6 +370,20 @@ const Chat = () => {
                     <button className="flex items-center justify-center p-1 text-text-muted hover:text-primary transition-colors">
                         <span className="material-symbols-outlined">add_circle</span>
                     </button>
+                    {aiHelperEnabled && (
+                        <button
+                            onClick={handleAiGenerate}
+                            disabled={isGeneratingAi}
+                            className={`flex items-center justify-center p-1.5 rounded-full transition-all ${isGeneratingAi ? 'bg-gray-200 cursor-not-allowed' : 'bg-purple-50 text-purple-600 hover:bg-purple-100'}`}
+                            title="Get AI Suggestion"
+                        >
+                            {isGeneratingAi ? (
+                                <div className="size-5 border-2 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
+                            ) : (
+                                <span className="material-symbols-outlined text-[20px]">smart_toy</span>
+                            )}
+                        </button>
+                    )}
                     <input
                         className="flex-1 bg-transparent border-none focus:ring-0 text-sm py-1 placeholder-text-muted/60 text-text-main focus:outline-none"
                         placeholder={`Message ${user.name}...`}
