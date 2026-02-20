@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 // import logo from './assets/logo_no_text.png';
 
 const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [view, setView] = useState('menu'); // 'menu', 'qr'
     const [copyFeedback, setCopyFeedback] = useState(false);
     const canvasRef = useRef(null);
@@ -285,7 +285,7 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
                             {copyFeedback ? (
                                 <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full animate-in fade-in">{t('share.copied')}</span>
                             ) : (
-                                <span className="material-symbols-outlined text-gray-400 group-hover:text-primary transition-colors">chevron_right</span>
+                                <span className={`material-symbols-outlined text-gray-400 group-hover:text-primary transition-colors ${i18n.dir() === 'rtl' ? 'rotate-180' : ''}`}>chevron_right</span>
                             )}
                         </button>
 
@@ -299,7 +299,7 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
                                 </div>
                                 <span className="font-bold text-text-dark">{t('share.showQR')}</span>
                             </div>
-                            <span className="material-symbols-outlined text-gray-400 group-hover:text-primary transition-colors">chevron_right</span>
+                            <span className={`material-symbols-outlined text-gray-400 group-hover:text-primary transition-colors ${i18n.dir() === 'rtl' ? 'rotate-180' : ''}`}>chevron_right</span>
                         </button>
                     </div>
                 ) : (

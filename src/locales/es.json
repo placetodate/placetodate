@@ -290,6 +290,19 @@
         "yesterday": "Ayer",
         "startConversation": "Inicia una conversación"
     },
+    "ai": {
+        "suggestionTitle": "Sugerencia de IA",
+        "instructions": "Revisa la sugerencia a continuación. Rellena los detalles entre [corchetes] y ajusta el tono si es necesario.",
+        "loading": "Generando sugerencia...",
+        "changeTone": "Cambiar Tono",
+        "useResponse": "Usar Esta Respuesta",
+        "tones": {
+            "icebreaker": "Rompehielo",
+            "escalation": "Escalar Tono",
+            "closer": "Agendar Cita",
+            "amplifier": "Amplificador"
+        }
+    },
     "profile": {
         "title": "Perfil",
         "sharedEvents_one": "{{count}} Evento Compartido",

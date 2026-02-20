@@ -16,7 +16,7 @@ const Settings = () => {
     const [showLanguageModal, setShowLanguageModal] = useState(false);
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [aiHelperEnabled, setAiHelperEnabled] = useState(false);
-    const [aiPersona, setAiPersona] = useState('Friendly');
+    const [aiPersona, setAiPersona] = useState('amplifier');
     const user = auth.currentUser;
 
     useEffect(() => {
@@ -48,7 +48,7 @@ const Settings = () => {
                         const data = docSnap.data();
                         setIsFrozen(data.isFrozen || false);
                         setAiHelperEnabled(data.aiHelperEnabled || false);
-                        setAiPersona(data.aiPersona || 'Friendly');
+                        setAiPersona(data.aiPersona || 'amplifier');
                     }
                 } catch (error) {
                     console.error("Error fetching user data:", error);
@@ -285,7 +285,7 @@ const Settings = () => {
                         <div className="flex flex-col gap-2 bg-white dark:bg-white/5 mx-4 mt-2 p-4 rounded-xl border border-gray-100 dark:border-white/10 shadow-sm transition-colors">
                             <p className="text-text-dark dark:text-white text-base font-medium leading-normal mb-2">{t('settings.choosePersonality')}</p>
                             <div className="grid grid-cols-2 gap-2">
-                                {['Gentlemen', 'Don Juan', 'Friendly', 'Funny', 'Humor'].map((persona) => (
+                                {['icebreaker', 'escalation', 'closer', 'amplifier'].map((persona) => (
                                     <button
                                         key={persona}
                                         onClick={() => handlePersonaChange(persona)}
@@ -294,7 +294,7 @@ const Settings = () => {
                                             : 'bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/20'
                                             }`}
                                     >
-                                        {persona}
+                                        {t(`ai.tones.${persona}`)}
                                     </button>
                                 ))}
                             </div>

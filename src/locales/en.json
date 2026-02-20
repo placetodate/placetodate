@@ -343,6 +343,19 @@
         "yesterday": "Yesterday",
         "startConversation": "Start a conversation"
     },
+    "ai": {
+        "suggestionTitle": "AI Suggestion",
+        "instructions": "Review the suggestion below. Fill in any details in [brackets] and adjust the tone if needed.",
+        "loading": "Generating suggestion...",
+        "changeTone": "Change Tone",
+        "useResponse": "Use This Response",
+        "tones": {
+            "icebreaker": "Icebreaker",
+            "escalation": "Flirty Escalate",
+            "closer": "Date Closer",
+            "amplifier": "Amplifier"
+        }
+    },
     "profile": {
         "title": "Profile",
         "sharedEvents_one": "{{count}} Shared Event",

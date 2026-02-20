@@ -343,6 +343,19 @@
         "yesterday": "אתמול",
         "startConversation": "התחל שיחה"
     },
+    "ai": {
+        "suggestionTitle": "הצעת AI",
+        "instructions": "הנה הצעה לתגובה. מלא את הפרטים החסרים ב[סוגריים] ושנה את הטון במידת הצורך.",
+        "loading": "מייצר הצעה...",
+        "changeTone": "שנה טון",
+        "useResponse": "השתמש בתגובה זו",
+        "tones": {
+            "icebreaker": "שובר קרח",
+            "escalation": "הסלמה פלרטטנית",
+            "closer": "מכוון לדייט",
+            "amplifier": "מגבר אישיות"
+        }
+    },
     "profile": {
         "title": "פרופיל",
         "sharedEvents_one": "{{count}} אירוע משותף",

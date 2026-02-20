@@ -7,6 +7,7 @@ import { db, auth, vertexAI } from "./firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import BottomNav from './BottomNav';
 import { useTranslation } from 'react-i18next';
+import AiSuggestionDialog from './AiSuggestionDialog';
 
 const Chat = () => {
     const { t, i18n } = useTranslation();
@@ -20,8 +21,9 @@ const Chat = () => {
     const [messages, setMessages] = useState([]);
     const [matchEvent, setMatchEvent] = useState(null);
     const [aiHelperEnabled, setAiHelperEnabled] = useState(false);
-    const [aiPersona, setAiPersona] = useState('Friendly');
+    const [aiPersona, setAiPersona] = useState('amplifier');
     const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+    const [aiDialog, setAiDialog] = useState({ isOpen: false, text: '' });
     const scrollRef = useRef(null);
 
     // Auth State & Current User Profile
@@ -132,7 +134,7 @@ const Chat = () => {
                 if (docSnap.exists()) {
                     const data = docSnap.data();
                     setAiHelperEnabled(data.aiHelperEnabled || false);
-                    setAiPersona(data.aiPersona || 'Friendly');
+                    setAiPersona(data.aiPersona || 'amplifier');
                 }
             };
             fetchSettings();
@@ -167,6 +169,25 @@ const Chat = () => {
         return () => unsubscribe();
     }, [currentUser, uid]);
 
+    const sendMessage = async (text) => {
+        if (!currentUser || !uid) return;
+        const chatId = [currentUser.uid, uid].sort().join("_");
+
+        // 1. Create/Update Chat Document (for list views)
+        await setDoc(doc(db, "chats", chatId), {
+            participants: [currentUser.uid, uid],
+            lastMessage: text,
+            updatedAt: serverTimestamp()
+        }, { merge: true });
+
+        // 2. Add Message to Subcollection
+        await addDoc(collection(db, "chats", chatId, "messages"), {
+            text: text,
+            senderId: currentUser.uid,
+            createdAt: serverTimestamp()
+        });
+    };
+
     const handleSendMessage = async () => {
         if (!messageInput.trim() || !currentUser) return;
 
@@ -174,22 +195,7 @@ const Chat = () => {
         setMessageInput(''); // Clear input immediately
 
         try {
-            const chatId = [currentUser.uid, uid].sort().join("_");
-
-            // 1. Create/Update Chat Document (for list views)
-            await setDoc(doc(db, "chats", chatId), {
-                participants: [currentUser.uid, uid],
-                lastMessage: textToSend,
-                updatedAt: serverTimestamp()
-            }, { merge: true });
-
-            // 2. Add Message to Subcollection
-            await addDoc(collection(db, "chats", chatId, "messages"), {
-                text: textToSend,
-                senderId: currentUser.uid,
-                createdAt: serverTimestamp()
-            });
-
+            await sendMessage(textToSend);
         } catch (error) {
             console.error("Error sending message:", error);
             setMessageInput(textToSend); // Restore on failure
@@ -202,7 +208,7 @@ const Chat = () => {
         }
     };
 
-    const handleAiGenerate = async () => {
+    const generateAiResponse = async (tone = null) => {
         if (!vertexAI || !currentUser || !user) return;
 
         setIsGeneratingAi(true);
@@ -235,9 +241,79 @@ const Chat = () => {
                 'en': 'English'
             };
             const targetLang = langMap[currentLang] || 'English';
+            const targetPersona = (tone || aiPersona || 'amplifier').toLowerCase();
+            let personaName = "Dating Assistant";
+            let personaPrompt = "";
 
-            const prompt = `You are an expert dating assistant on the app "Placetodate".
+            switch (targetPersona) {
+                case 'icebreaker':
+                    personaName = "Icebreaker Strategist Agent";
+                    personaPrompt = `
+                    Purpose: Generate high-response opening messages based on the match’s profile.
+                    Core Instruction: You are an expert dating strategist specializing in first messages. Your goal is to generate highly personalized openers that increase reply probability.
+                    Behavior Rules:
+                    - Extract 2–3 hooks from the profile (hobbies, travel, humor style, pets, fitness, etc.).
+                    - Avoid generic greetings ("Hey", "How are you?").
+                    - Create intrigue, not interrogation.
+                    - Avoid compliments about physical appearance.
+                    - Use curiosity, humor, or light challenge.
+                    - Keep messages short (1–2 sentences max).
+                    - Provide 1 final optimal message.
+                    `;
+                    break;
+                case 'escalation':
+                case 'flirty':
+                    personaName = "Flirty Escalation Coach Agent";
+                    personaPrompt = `
+                    Purpose: Maintain chemistry and gradually increase attraction.
+                    Core Instruction: You are a calibrated flirting expert. Your goal is to increase emotional tension without being needy or inappropriate.
+                    Behavior Rules:
+                    - Detect conversation stage (Small talk, Shared interests, Playful teasing, Emotional depth).
+                    - Match their energy level (never escalate too fast).
+                    - Shift from factual conversation -> emotional / playful tone.
+                    - Introduce playful assumptions, light teasing, or future projection ("We’d probably...").
+                    - Never over-compliment or over-sexualize.
+                    - Keep confidence calm and effortless.
+                    - Provide 1 final optimal message.
+                    `;
+                    break;
+                case 'closer':
+                    personaName = "Date Conversion Closer Agent";
+                    personaPrompt = `
+                    Purpose: Transition from chat to real-world date smoothly.
+                    Core Instruction: You are a high-level social strategist. Your goal is to convert conversation momentum into a real-world meeting naturally.
+                    Behavior Rules:
+                    - Only suggest a date if momentum exists.
+                    - Use contextual invitation (e.g. Coffee if you discussed coffee, Walk if fitness).
+                    - Make it specific (Day, Time frame).
+                    - Keep tone relaxed (no pressure). Offer leadership without dominance.
+                    - Avoid asking vague "Wanna hang out sometime?".
+                    - Structure: Acknowledge connection, Propose simple plan, Add light charm.
+                    - Example structure: "We clearly need to settle this debate in real life. Thursday evening coffee?"
+                    - Provide 1 final optimal message.
+                    `;
+                    break;
+                case 'amplifier':
+                default:
+                    personaName = "Authentic Personality Amplifier Agent";
+                    personaPrompt = `
+                    Purpose: Make all responses sound like the user — not like AI.
+                    Core Instruction: You are a personality calibration engine. Your goal is to rewrite or generate messages so they feel natural, consistent, and aligned with the user's tone.
+                    Behavior Rules:
+                    - Preserve intent.
+                    - Remove robotic phrasing.
+                    - Adjust sentence rhythm, vocabulary, and emoji usage.
+                    - Keep authenticity over cleverness. Avoid unnatural sophistication.
+                    - Keep message length consistent with user's typical style based on past sent messages.
+                    - Provide 1 final optimal message.
+                    `;
+                    break;
+            }
+
+            const prompt = `You are a specialized AI agent named ${personaName} on the dating app "Placetodate".
             You are helping me (Me) reply to a chat with ${user.name}. 
+
+            ${personaPrompt}
             
             My Profile Details:
             ${myDetails}
@@ -245,28 +321,52 @@ const Chat = () => {
             Partner's Profile Details:
             ${partnerDetails}
 
-            My selected persona is: ${aiPersona}.
-            
             Here is the recent conversation:
             ${recentMessages}
             
             IMPORTANT: The user interface is currently in ${targetLang}.
             You MUST generate the reply in ${targetLang}.
             
-            Suggest a short, engaging reply that fits my persona and reacts to the conversation history.
-            Keep it natural and relevant to a dating context.
-            Reply ONLY with the message text, no quotes or explanations.`;
+            General Instructions:
+            1. Suggest a short, engaging reply based strictly on your assigned Persona and Behavior Rules.
+            2. If there are specific details I need to fill in (like a time, place, or specific activity), use brackets like [Time] or [Place] effectively as placeholders.
+            3. Reply ONLY with the message text, no quotes, no conversational filler, or explanations.`;
 
             const result = await model.generateContent(prompt);
             const response = result.response;
             const text = response.text();
 
-            setMessageInput(text.trim());
+            return text.trim();
         } catch (error) {
             console.error("Error generating AI response:", error);
             alert(t('chat.aiError'));
+            return null;
         } finally {
             setIsGeneratingAi(false);
+        }
+    };
+
+    const handleAiGenerate = async () => {
+        const text = await generateAiResponse();
+        if (text) {
+            setAiDialog({ isOpen: true, text });
+        }
+    };
+
+    const handleToneRegenerate = async (tone) => {
+        const text = await generateAiResponse(tone);
+        if (text) {
+            setAiDialog(prev => ({ ...prev, text }));
+        }
+    };
+
+    const handleAiAccept = async (text) => {
+        setAiDialog({ isOpen: false, text: '' });
+        try {
+            await sendMessage(text);
+        } catch (error) {
+            console.error("Error sending AI message:", error);
+            alert(t('common.error'));
         }
     };
 
@@ -302,7 +402,9 @@ const Chat = () => {
             {/* Header */}
             <div className="shrink-0 z-40 w-full flex items-center bg-white/80 backdrop-blur-md p-4 justify-between border-b border-border-light">
                 <button onClick={() => navigate(-1)} className="text-text-dark flex size-10 shrink-0 items-center justify-center bg-gray-100 rounded-full">
-                    <span className="material-symbols-outlined rtl-mirror">arrow_back_ios_new</span>
+                    <span className="material-symbols-outlined">
+                        {i18n.dir() === 'rtl' ? 'arrow_forward_ios' : 'arrow_back_ios_new'}
+                    </span>
                 </button>
                 <div className="flex items-center gap-3 cursor-pointer flex-1 justify-center" onClick={() => navigate(`/profile/${uid}`)}>
                     <div className="relative">
@@ -408,7 +510,7 @@ const Chat = () => {
                         onClick={handleSendMessage}
                         className="flex items-center justify-center p-2 rounded-full bg-primary text-white shadow-md hover:scale-105 active:scale-95 transition-all"
                     >
-                        <span className="material-symbols-outlined text-[20px]">send</span>
+                        <span className="material-symbols-outlined text-[20px] rtl-mirror">send</span>
                     </button>
                 </div>
             </div>
@@ -416,7 +518,16 @@ const Chat = () => {
             {/* Bottom Nav */}
             <BottomNav />
             <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-32 h-1 bg-border-light rounded-full pointer-events-none"></div>
+
+            <AiSuggestionDialog
+                isOpen={aiDialog.isOpen}
+                onClose={() => setAiDialog({ ...aiDialog, isOpen: false })}
+                initialText={aiDialog.text}
+                onAccept={handleAiAccept}
+                onRegenerateTone={handleToneRegenerate}
+            />
         </div>
+
     );
 };
 
