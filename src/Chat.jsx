@@ -6,8 +6,10 @@ import { getAI, getGenerativeModel } from "firebase/ai";
 import { db, auth, vertexAI } from "./firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import BottomNav from './BottomNav';
+import { useTranslation } from 'react-i18next';
 
 const Chat = () => {
+    const { t, i18n } = useTranslation();
     const { uid } = useParams();
     const navigate = useNavigate();
     const [user, setUser] = useState(null); // The other user
@@ -98,9 +100,9 @@ const Chat = () => {
     }, [currentUser, uid]);
 
     const formatEventDate = (dateStr) => {
-        if (!dateStr) return 'Date TBD';
+        if (!dateStr) return t('events.dateTBD');
         const date = new Date(dateStr);
-        return date.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        return date.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     };
 
     // Fetch Current User Profile (for own image)
@@ -226,6 +228,14 @@ const Chat = () => {
             Partner Interests: ${user.interests ? user.interests.join(', ') : 'None'}
             ` : '';
 
+            const currentLang = i18n.resolvedLanguage || i18n.language || 'en';
+            const langMap = {
+                'he': 'Hebrew',
+                'es': 'Spanish',
+                'en': 'English'
+            };
+            const targetLang = langMap[currentLang] || 'English';
+
             const prompt = `You are an expert dating assistant on the app "Placetodate".
             You are helping me (Me) reply to a chat with ${user.name}. 
             
@@ -240,6 +250,9 @@ const Chat = () => {
             Here is the recent conversation:
             ${recentMessages}
             
+            IMPORTANT: The user interface is currently in ${targetLang}.
+            You MUST generate the reply in ${targetLang}.
+            
             Suggest a short, engaging reply that fits my persona and reacts to the conversation history.
             Keep it natural and relevant to a dating context.
             Reply ONLY with the message text, no quotes or explanations.`;
@@ -251,7 +264,7 @@ const Chat = () => {
             setMessageInput(text.trim());
         } catch (error) {
             console.error("Error generating AI response:", error);
-            alert("Failed to generate AI response. Please try again.");
+            alert(t('chat.aiError'));
         } finally {
             setIsGeneratingAi(false);
         }
@@ -268,12 +281,12 @@ const Chat = () => {
     if (!user) {
         return (
             <div className="flex h-screen items-center justify-center bg-soft-gray flex-col gap-4">
-                <p className="text-text-muted">User not found.</p>
+                <p className="text-text-muted">{t('chat.userNotFound')}</p>
                 <button
                     onClick={() => navigate('/events')}
                     className="text-primary font-bold"
                 >
-                    Back to Events
+                    {t('chat.backToEvents')}
                 </button>
             </div>
         );
@@ -289,7 +302,7 @@ const Chat = () => {
             {/* Header */}
             <div className="shrink-0 z-40 w-full flex items-center bg-white/80 backdrop-blur-md p-4 justify-between border-b border-border-light">
                 <button onClick={() => navigate(-1)} className="text-text-dark flex size-10 shrink-0 items-center justify-center bg-gray-100 rounded-full">
-                    <span className="material-symbols-outlined">arrow_back_ios_new</span>
+                    <span className="material-symbols-outlined rtl-mirror">arrow_back_ios_new</span>
                 </button>
                 <div className="flex items-center gap-3 cursor-pointer flex-1 justify-center" onClick={() => navigate(`/profile/${uid}`)}>
                     <div className="relative">
@@ -311,7 +324,7 @@ const Chat = () => {
             <main ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-2 space-y-4 flex flex-col bg-white">
 
                 <div className="flex justify-center my-4">
-                    <span className="bg-gray-100 text-text-muted text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full">Today</span>
+                    <span className="bg-gray-100 text-text-muted text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full">{t('chat.today')}</span>
                 </div>
 
                 {/* Messages List */}
@@ -358,7 +371,7 @@ const Chat = () => {
 
                 {messages.length === 0 && (
                     <div className="flex justify-center mt-10">
-                        <p className="text-text-muted text-sm italic">No messages yet. Say hello!</p>
+                        <p className="text-text-muted text-sm italic">{t('chat.noMessages')}</p>
                     </div>
                 )}
 
@@ -370,23 +383,22 @@ const Chat = () => {
                     <button className="flex items-center justify-center p-1 text-text-muted hover:text-primary transition-colors">
                         <span className="material-symbols-outlined">add_circle</span>
                     </button>
-                    {aiHelperEnabled && (
-                        <button
-                            onClick={handleAiGenerate}
-                            disabled={isGeneratingAi}
-                            className={`flex items-center justify-center p-1.5 rounded-full transition-all ${isGeneratingAi ? 'bg-gray-200 cursor-not-allowed' : 'bg-purple-50 text-purple-600 hover:bg-purple-100'}`}
-                            title="Get AI Suggestion"
-                        >
-                            {isGeneratingAi ? (
-                                <div className="size-5 border-2 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
-                            ) : (
-                                <span className="material-symbols-outlined text-[20px]">smart_toy</span>
-                            )}
-                        </button>
-                    )}
+                    <button
+                        onClick={handleAiGenerate}
+                        disabled={isGeneratingAi}
+                        className={`flex items-center justify-center p-1.5 rounded-full transition-all ${isGeneratingAi ? 'bg-gray-200 cursor-not-allowed' : 'bg-purple-50 text-purple-600 hover:bg-purple-100'}`}
+                        title={t('chat.aiSuggestion')}
+                    >
+                        {isGeneratingAi ? (
+                            <div className="size-5 border-2 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
+                        ) : (
+                            <span className="material-symbols-outlined text-[20px]">smart_toy</span>
+                        )}
+                    </button>
+
                     <input
                         className="flex-1 bg-transparent border-none focus:ring-0 text-sm py-1 placeholder-text-muted/60 text-text-main focus:outline-none"
-                        placeholder={`Message ${user.name}...`}
+                        placeholder={t('chat.placeholder', { name: user.name })}
                         type="text"
                         value={messageInput}
                         onChange={(e) => setMessageInput(e.target.value)}

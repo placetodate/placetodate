@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { getAvatar, getAvatarUrl } from './utils/avatarUtils';
 import { collection, query, where, getDocs, doc, getDoc } from "firebase/firestore";
 import { db, auth } from "./firebase";
@@ -7,6 +8,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import BottomNav from './BottomNav';
 
 const Matches = () => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const [matches, setMatches] = useState([]);
     const [likesYou, setLikesYou] = useState([]);
@@ -121,10 +123,9 @@ const Matches = () => {
         <div className="bg-soft-white min-h-screen text-text-dark font-display flex justify-center">
             <div className="relative w-full max-w-[430px] flex flex-col min-h-screen bg-soft-white shadow-xl border-x border-border-light">
                 <div className="shrink-0 z-40 w-full flex items-center bg-white/80 backdrop-blur-md p-4 justify-between border-b border-border-light">
-                    <button onClick={() => navigate(-1)} className="text-text-dark flex size-10 shrink-0 items-center justify-center bg-gray-100 rounded-full">
-                        <span className="material-symbols-outlined">arrow_back_ios_new</span>
-                    </button>
-                    <h2 className="text-text-dark text-lg font-bold leading-tight tracking-tight flex-1 text-center">Matches & Likes</h2>
+
+                    <div className="size-10"></div>
+                    <h2 className="text-text-dark text-lg font-bold leading-tight tracking-tight flex-1 text-center">{t('matches.title')}</h2>
                     <div className="flex w-10 items-center justify-end">
                         <div className="size-10"></div>
                     </div>
@@ -133,12 +134,12 @@ const Matches = () => {
                 <main className="max-w-md mx-auto pb-32 w-full">
                     <section>
                         <div className="flex items-center justify-between px-4 pt-6 pb-2">
-                            <h3 className="text-text-dark text-lg font-bold leading-tight tracking-tight font-display">New Matches</h3>
-                            <span className="text-primary text-sm font-semibold">{matches.length} new</span>
+                            <h3 className="text-text-dark text-lg font-bold leading-tight tracking-tight font-display">{t('matches.newMatches')}</h3>
+                            <span className="text-primary text-sm font-semibold">{t('matches.newCount', { count: matches.length })}</span>
                         </div>
                         <div className="flex w-full overflow-x-auto px-4 py-3 no-scrollbar h-28">
                             {matches.length === 0 ? (
-                                <p className="text-text-muted text-sm italic w-full text-center pt-4">No matches yet. Keep exploring!</p>
+                                <p className="text-text-muted text-sm italic w-full text-center pt-4">{t('matches.noNewMatches')}</p>
                             ) : (
                                 <div className="flex min-h-min flex-row items-start justify-start gap-5">
                                     {matches.map(({ uid, profile }) => {
@@ -166,15 +167,15 @@ const Matches = () => {
 
                     <section className="mt-4">
                         <div className="flex items-center justify-between px-4 pt-4 pb-2">
-                            <h3 className="text-text-dark text-lg font-bold leading-tight tracking-tight font-display">Likes You</h3>
+                            <h3 className="text-text-dark text-lg font-bold leading-tight tracking-tight font-display">{t('matches.likesYou')}</h3>
                             <div className="flex items-center gap-1 text-primary text-sm font-semibold cursor-pointer hover:bg-gray-100 rounded-full px-2 py-1 transition-colors">
                                 <span className="material-symbols-outlined text-sm">filter_list</span>
-                                <span>Filter</span>
+                                <span>{t('matches.filter')}</span>
                             </div>
                         </div>
 
                         {likesYou.length === 0 ? (
-                            <p className="text-text-muted text-sm italic w-full text-center pt-8">No new likes yet.</p>
+                            <p className="text-text-muted text-sm italic w-full text-center pt-8 px-4">{t('matches.noLikes')}</p>
                         ) : (
                             <div className="grid grid-cols-2 gap-4 p-4">
                                 {likesYou.map(({ uid, profile, sharedEvents }) => {
@@ -197,7 +198,7 @@ const Matches = () => {
                                                 {sharedEvents > 0 && (
                                                     <div className="flex items-center mt-2 bg-accent-blue/90 backdrop-blur-md rounded-full px-2 py-1 w-fit border border-blue-100">
                                                         <span className="material-symbols-outlined text-[10px] text-blue-600 filled-icon mr-1">event</span>
-                                                        <span className="text-blue-600 text-[10px] font-bold uppercase tracking-wider">{sharedEvents} Shared Event{sharedEvents !== 1 ? 's' : ''}</span>
+                                                        <span className="text-blue-600 text-[10px] font-bold uppercase tracking-wider">{t('matches.sharedEvents_plural', { count: sharedEvents })}</span>
                                                     </div>
                                                 )}
                                             </div>

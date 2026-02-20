@@ -5,12 +5,15 @@ import { signOut } from 'firebase/auth';
 import { doc, updateDoc, getDoc, deleteDoc } from 'firebase/firestore';
 import { seedDatabase, addDummyUsers } from './utils/seeder';
 import BottomNav from './BottomNav';
+import { useTranslation } from 'react-i18next';
 
 const Settings = () => {
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const [isFrozen, setIsFrozen] = useState(false);
     const [loading, setLoading] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [showLanguageModal, setShowLanguageModal] = useState(false);
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [aiHelperEnabled, setAiHelperEnabled] = useState(false);
     const [aiPersona, setAiPersona] = useState('Friendly');
@@ -152,19 +155,20 @@ const Settings = () => {
         <div className="bg-background-light dark:bg-background-dark text-text-dark dark:text-white font-display min-h-screen flex justify-center transition-colors duration-300">
             <div className="relative flex h-full min-h-screen w-full max-w-md flex-col bg-background-light dark:bg-background-dark overflow-x-hidden shadow-2xl transition-colors duration-300">
                 {/* Top App Bar */}
-                <div className="flex items-center bg-background-light dark:bg-background-dark p-4 pb-2 sticky top-0 z-10 transition-colors duration-300">
+                <div className="shrink-0 z-40 w-full flex items-center bg-white/80 dark:bg-black/80 backdrop-blur-md p-4 justify-between border-b border-border-light dark:border-white/10 sticky top-0 transition-colors duration-300">
                     <button
                         onClick={() => navigate(-1)}
-                        className="text-text-dark dark:text-white flex size-12 shrink-0 items-center justify-center cursor-pointer bg-gray-100 dark:bg-white/10 rounded-full hover:bg-gray-200 dark:hover:bg-white/20 transition-colors"
+                        className="text-text-dark dark:text-white flex size-10 shrink-0 items-center justify-center cursor-pointer bg-gray-100 dark:bg-white/10 rounded-full hover:bg-gray-200 dark:hover:bg-white/20 transition-colors"
                     >
-                        <span className="material-symbols-outlined text-xl">arrow_back_ios_new</span>
+                        <span className="material-symbols-outlined text-xl rtl-mirror">arrow_back_ios_new</span>
                     </button>
-                    <h2 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-tight flex-1 text-center pr-12">Settings</h2>
+                    <h2 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-tight flex-1 text-center">{t('settings.title')}</h2>
+                    <div className="size-10"></div>
                 </div>
 
                 <div className="flex flex-col flex-1 pb-24">
                     {/* Account Management Section */}
-                    <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-6">Account Management</h3>
+                    <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-6">{t('settings.accountManagement')}</h3>
 
                     {/* Contact Us ListItem */}
                     <button
@@ -175,7 +179,7 @@ const Settings = () => {
                             <div className="text-primary flex items-center justify-center rounded-lg bg-pink-100 dark:bg-primary/20 shrink-0 size-10">
                                 <span className="material-symbols-outlined">chat</span>
                             </div>
-                            <p className="text-text-dark dark:text-white text-base font-medium leading-normal flex-1 text-left truncate">Contact Us</p>
+                            <p className="text-text-dark dark:text-white text-base font-medium leading-normal flex-1 text-left truncate">{t('settings.contactUs')}</p>
                         </div>
                         <div className="shrink-0 text-gray-400 dark:text-white/40">
                             <span className="material-symbols-outlined">chevron_right</span>
@@ -189,11 +193,11 @@ const Settings = () => {
                                 <span className="material-symbols-outlined">ac_unit</span>
                             </div>
                             <div className="flex flex-col justify-center">
-                                <p className="text-text-dark dark:text-white text-base font-medium leading-normal">Freeze Account</p>
-                                <p className="text-primary text-sm font-normal leading-tight">Temporarily hide your profile</p>
+                                <p className="text-text-dark dark:text-white text-base font-medium leading-normal">{t('settings.freezeAccount')}</p>
+                                <p className="text-primary text-sm font-normal leading-tight">{t('settings.freezeAccountDesc')}</p>
                             </div>
                         </div>
-                        <div className="shrink-0">
+                        <div className="shrink-0" dir="ltr">
                             <label className="relative flex h-[31px] w-[51px] cursor-pointer items-center rounded-full border-none bg-gray-200 dark:bg-white/20 p-0.5 transition-colors duration-200 has-[:checked]:bg-primary">
                                 <div className={`h-[27px] w-[27px] rounded-full bg-white shadow-md transform transition-transform duration-200 ${isFrozen ? 'translate-x-[20px]' : 'translate-x-0'}`}></div>
                                 <input
@@ -213,11 +217,11 @@ const Settings = () => {
                                 <span className="material-symbols-outlined">dark_mode</span>
                             </div>
                             <div className="flex flex-col justify-center">
-                                <p className="text-text-dark dark:text-white text-base font-medium leading-normal">Dark Mode</p>
-                                <p className="text-primary text-sm font-normal leading-tight">Switch app theme</p>
+                                <p className="text-text-dark dark:text-white text-base font-medium leading-normal">{t('settings.darkMode')}</p>
+                                <p className="text-primary text-sm font-normal leading-tight">{t('settings.darkModeDesc')}</p>
                             </div>
                         </div>
-                        <div className="shrink-0">
+                        <div className="shrink-0" dir="ltr">
                             <label className="relative flex h-[31px] w-[51px] cursor-pointer items-center rounded-full border-none bg-gray-200 dark:bg-white/20 p-0.5 transition-colors duration-200 has-[:checked]:bg-primary">
                                 <div className={`h-[27px] w-[27px] rounded-full bg-white shadow-md transform transition-transform duration-200 ${isDarkMode ? 'translate-x-[20px]' : 'translate-x-0'}`}></div>
                                 <input
@@ -230,8 +234,27 @@ const Settings = () => {
                         </div>
                     </div>
 
+                    {/* Language Selector */}
+                    <button
+                        className="flex items-center gap-4 bg-white dark:bg-white/5 mx-4 mt-2 p-4 rounded-xl border border-gray-100 dark:border-white/10 shadow-sm transition-all active:scale-95 w-[92%]"
+                        onClick={() => setShowLanguageModal(true)}
+                    >
+                        <div className="flex items-center gap-4 flex-1">
+                            <div className="text-primary flex items-center justify-center rounded-lg bg-pink-100 dark:bg-primary/20 shrink-0 size-12">
+                                <span className="material-symbols-outlined">language</span>
+                            </div>
+                            <div className="flex flex-col justify-center items-start text-left">
+                                <p className="text-text-dark dark:text-white text-base font-medium leading-normal">{t('settings.language')}</p>
+                                <p className="text-primary text-sm font-normal leading-tight">{(i18n.resolvedLanguage || i18n.language) === 'en' ? 'English' : ((i18n.resolvedLanguage || i18n.language) === 'es' ? 'Español' : 'עברית')}</p>
+                            </div>
+                        </div>
+                        <div className="shrink-0 text-gray-400 dark:text-white/40">
+                            <span className="material-symbols-outlined">chevron_right</span>
+                        </div>
+                    </button>
+
                     {/* AI Helper Configuration */}
-                    <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-6">AI Companion</h3>
+                    <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-6">{t('settings.aiCompanion')}</h3>
 
                     {/* AI Helper Toggle */}
                     <div className="flex items-center gap-4 bg-white dark:bg-white/5 mx-4 mt-2 p-4 rounded-xl border border-gray-100 dark:border-white/10 shadow-sm transition-colors">
@@ -240,11 +263,11 @@ const Settings = () => {
                                 <span className="material-symbols-outlined">smart_toy</span>
                             </div>
                             <div className="flex flex-col justify-center">
-                                <p className="text-text-dark dark:text-white text-base font-medium leading-normal">AI Wingman</p>
-                                <p className="text-purple-600 dark:text-purple-400 text-sm font-normal leading-tight">Get chat suggestions</p>
+                                <p className="text-text-dark dark:text-white text-base font-medium leading-normal">{t('settings.aiWingman')}</p>
+                                <p className="text-purple-600 dark:text-purple-400 text-sm font-normal leading-tight">{t('settings.aiWingmanDesc')}</p>
                             </div>
                         </div>
-                        <div className="shrink-0">
+                        <div className="shrink-0" dir="ltr">
                             <label className="relative flex h-[31px] w-[51px] cursor-pointer items-center rounded-full border-none bg-gray-200 dark:bg-white/20 p-0.5 transition-colors duration-200 has-[:checked]:bg-primary">
                                 <div className={`h-[27px] w-[27px] rounded-full bg-white shadow-md transform transition-transform duration-200 ${aiHelperEnabled ? 'translate-x-[20px]' : 'translate-x-0'}`}></div>
                                 <input
@@ -260,15 +283,15 @@ const Settings = () => {
                     {/* Persona Selection */}
                     {aiHelperEnabled && (
                         <div className="flex flex-col gap-2 bg-white dark:bg-white/5 mx-4 mt-2 p-4 rounded-xl border border-gray-100 dark:border-white/10 shadow-sm transition-colors">
-                            <p className="text-text-dark dark:text-white text-base font-medium leading-normal mb-2">Choose Personality</p>
+                            <p className="text-text-dark dark:text-white text-base font-medium leading-normal mb-2">{t('settings.choosePersonality')}</p>
                             <div className="grid grid-cols-2 gap-2">
                                 {['Gentlemen', 'Don Juan', 'Friendly', 'Funny', 'Humor'].map((persona) => (
                                     <button
                                         key={persona}
                                         onClick={() => handlePersonaChange(persona)}
                                         className={`p-2 rounded-lg text-sm font-medium transition-all ${aiPersona === persona
-                                                ? 'bg-primary text-white shadow-md'
-                                                : 'bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/20'
+                                            ? 'bg-primary text-white shadow-md'
+                                            : 'bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-white/20'
                                             }`}
                                     >
                                         {persona}
@@ -281,7 +304,7 @@ const Settings = () => {
                     {/* Safe Zone Section - Developer Tools (Admins Only) */}
                     {user && user.email === 'placetodate1@gmail.com' && (
                         <>
-                            <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-8">Developer Tools</h3>
+                            <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-8">{t('settings.developerTools')}</h3>
 
                             {/* Seed Database Button */}
                             <button
@@ -294,8 +317,8 @@ const Settings = () => {
                                         <span className="material-symbols-outlined">database</span>
                                     </div>
                                     <div className="flex flex-col justify-center text-left">
-                                        <p className="text-text-dark dark:text-white text-base font-medium leading-normal">Reset & Seed Data</p>
-                                        <p className="text-yellow-600 dark:text-yellow-400 text-xs font-normal leading-tight">CAUTION: Wipes all data</p>
+                                        <p className="text-text-dark dark:text-white text-base font-medium leading-normal">{t('settings.resetSeedData')}</p>
+                                        <p className="text-yellow-600 dark:text-yellow-400 text-xs font-normal leading-tight">{t('settings.resetSeedDataDesc')}</p>
                                     </div>
                                 </div>
                             </button>
@@ -311,8 +334,8 @@ const Settings = () => {
                                         <span className="material-symbols-outlined">group_add</span>
                                     </div>
                                     <div className="flex flex-col justify-center text-left">
-                                        <p className="text-text-dark dark:text-white text-base font-medium leading-normal">Add Dummy Users (Israel)</p>
-                                        <p className="text-blue-600 dark:text-blue-400 text-xs font-normal leading-tight">Adds 20 users for testing</p>
+                                        <p className="text-text-dark dark:text-white text-base font-medium leading-normal">{t('settings.addDummyUsers')}</p>
+                                        <p className="text-blue-600 dark:text-blue-400 text-xs font-normal leading-tight">{t('settings.addDummyUsersDesc')}</p>
                                     </div>
                                 </div>
                             </button>
@@ -320,7 +343,8 @@ const Settings = () => {
                     )}
 
                     {/* Account Actions Section */}
-                    <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-8">Account Actions</h3>
+                    {/* Account Actions Section */}
+                    <h3 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] px-4 pb-2 pt-8">{t('settings.accountActions')}</h3>
 
                     {/* Delete Account ListItem */}
                     <button
@@ -331,7 +355,7 @@ const Settings = () => {
                             <div className="text-red-500 flex items-center justify-center rounded-lg bg-red-50 dark:bg-red-500/20 shrink-0 size-10">
                                 <span className="material-symbols-outlined">delete</span>
                             </div>
-                            <p className="text-red-500 text-base font-medium leading-normal">Delete Account</p>
+                            <p className="text-red-500 text-base font-medium leading-normal">{t('settings.deleteAccount')}</p>
                         </div>
                     </button>
 
@@ -341,7 +365,7 @@ const Settings = () => {
                             onClick={handleLogout}
                             className="w-full bg-primary text-white font-bold py-4 rounded-full shadow-lg shadow-primary/20 active:scale-[0.98] transition-all hover:bg-primary/90"
                         >
-                            Log Out
+                            {t('settings.logout')}
                         </button>
                         <p className="text-center text-xs text-gray-400 dark:text-gray-500 mt-4 font-medium uppercase tracking-widest">Version 2.4.1 (Build 109)</p>
                     </div>
@@ -358,24 +382,68 @@ const Settings = () => {
                             <div className="size-16 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center mb-2">
                                 <span className="material-symbols-outlined text-3xl text-red-500">warning</span>
                             </div>
-                            <h3 className="text-xl font-bold text-text-dark dark:text-white">Delete Account?</h3>
+                            <h3 className="text-xl font-bold text-text-dark dark:text-white">{t('settings.deleteAccountModal.title')}</h3>
                             <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
-                                Are you sure you want to delete your account? All your data will be permanently removed.
+                                {t('settings.deleteAccountModal.message')}
                             </p>
                             <div className="grid grid-cols-2 gap-3 w-full mt-2">
                                 <button
                                     onClick={() => setShowDeleteModal(false)}
                                     className="py-3 rounded-2xl font-bold text-text-dark dark:text-white bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/20 transition-colors"
                                 >
-                                    Cancel
+                                    {t('settings.deleteAccountModal.cancel')}
                                 </button>
                                 <button
                                     onClick={confirmDelete}
                                     disabled={loading}
                                     className="py-3 rounded-2xl font-bold text-white bg-red-500 hover:bg-red-600 shadow-lg shadow-red-500/30 transition-all active:scale-95 disabled:opacity-70"
                                 >
-                                    {loading ? 'Deleting...' : 'Delete'}
+                                    {loading ? t('settings.deleteAccountModal.deleting') : t('settings.deleteAccountModal.confirm')}
                                 </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* Language Selection Modal */}
+            {showLanguageModal && (
+                <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4">
+                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={() => setShowLanguageModal(false)}></div>
+                    <div className="relative bg-white dark:bg-[#1e1e1e] rounded-t-3xl sm:rounded-3xl w-full max-w-sm p-6 shadow-2xl scale-100 transition-transform animate-in slide-in-from-bottom-10 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200">
+                        <div className="flex flex-col gap-4">
+                            <div className="flex items-center justify-between mb-2">
+                                <h3 className="text-xl font-bold text-text-dark dark:text-white">{t('settings.language')}</h3>
+                                <button onClick={() => setShowLanguageModal(false)} className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">
+                                    <span className="material-symbols-outlined text-gray-500 dark:text-gray-400">close</span>
+                                </button>
+                            </div>
+
+                            <div className="flex flex-col gap-2">
+                                {[
+                                    { code: 'en', label: 'English', flag: '🇺🇸' },
+                                    { code: 'es', label: 'Español', flag: '🇪🇸' },
+                                    { code: 'he', label: 'עברית', flag: '🇮🇱' }
+                                ].map((lang) => (
+                                    <button
+                                        key={lang.code}
+                                        onClick={() => {
+                                            i18n.changeLanguage(lang.code);
+                                            setShowLanguageModal(false);
+                                        }}
+                                        className={`flex items-center justify-between p-4 rounded-xl border transition-all ${i18n.language === lang.code
+                                            ? 'bg-primary/10 border-primary text-primary'
+                                            : 'bg-gray-50 dark:bg-white/5 border-transparent text-text-dark dark:text-white hover:bg-gray-100 dark:hover:bg-white/10'
+                                            }`}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <span className="text-2xl">{lang.flag}</span>
+                                            <span className="text-lg font-medium">{lang.label}</span>
+                                        </div>
+                                        {i18n.language === lang.code && (
+                                            <span className="material-symbols-outlined text-primary">check_circle</span>
+                                        )}
+                                    </button>
+                                ))}
                             </div>
                         </div>
                     </div>

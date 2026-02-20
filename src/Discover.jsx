@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { collection, query, where, getDocs, doc, setDoc, getDoc, addDoc } from "firebase/firestore";
 import { db, auth } from "./firebase";
 import { onAuthStateChanged } from "firebase/auth";
@@ -7,6 +8,7 @@ import { getAvatar, getAvatarUrl } from './utils/avatarUtils';
 import BottomNav from './BottomNav';
 
 const Discover = () => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const [user, setUser] = useState(null);
     const [userProfile, setUserProfile] = useState(null);
@@ -407,7 +409,7 @@ const Discover = () => {
                                 className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-white font-bold text-lg shadow-xl shadow-primary/20 hover:bg-primary/90 transition-all active:scale-[0.98]"
                             >
                                 <span className="material-symbols-outlined">person</span>
-                                <span>View Full Details</span>
+                                <span>{t('discover.viewDetails')}</span>
                             </button>
                             {/* Like Button */}
                             <button
@@ -460,7 +462,7 @@ const Discover = () => {
                 <header className="sticky top-0 z-50 bg-white/80 dark:bg-black/80 backdrop-blur-md px-6 py-4 flex items-center justify-between border-b border-gray-100 dark:border-gray-800">
                     <div className="flex items-center gap-2">
                         <span className="material-symbols-outlined text-primary text-3xl font-bold">location_on</span>
-                        <h1 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">placeToDate</h1>
+                        <h1 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">{t('common.appName')}</h1>
                     </div>
                     <button
                         onClick={() => navigate('/discover-settings')}
@@ -477,15 +479,15 @@ const Discover = () => {
                             <div className="size-24 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-2">
                                 <span className="material-symbols-outlined text-4xl text-gray-400">search_off</span>
                             </div>
-                            <h3 className="text-xl font-bold text-text-dark dark:text-white">No more profiles</h3>
+                            <h3 className="text-xl font-bold text-text-dark dark:text-white">{t('discover.noMoreProfiles')}</h3>
                             <p className="text-text-muted">
                                 {potentialMatches.length > 0 && filteredMatches.length === 0
-                                    ? "Try adjusting your age filters."
-                                    : "Check back later for more people nearby!"}
+                                    ? t('discover.adjustFilters')
+                                    : t('discover.checkBackLater')}
                             </p>
                             <div className="flex flex-col gap-2 mt-4">
                                 <button onClick={() => window.location.reload()} className="px-6 py-2 bg-primary text-white rounded-full font-bold shadow-md hover:brightness-105 transition-all">
-                                    Refresh
+                                    {t('discover.refresh')}
                                 </button>
                             </div>
                         </div>
@@ -572,12 +574,12 @@ const Discover = () => {
                                         {/* Drag Indicators */}
                                         {dragOffset.x > 50 && (
                                             <div className="absolute top-12 left-8 border-4 border-green-500 rounded-lg px-4 py-1 -rotate-12 z-50 opacity-80 animate-in zoom-in-50 duration-200 pointer-events-none">
-                                                <span className="text-4xl font-bold text-green-500 uppercase tracking-widest">Like</span>
+                                                <span className="text-4xl font-bold text-green-500 uppercase tracking-widest">{t('discover.like')}</span>
                                             </div>
                                         )}
                                         {dragOffset.x < -50 && (
                                             <div className="absolute top-12 right-8 border-4 border-red-500 rounded-lg px-4 py-1 rotate-12 z-50 opacity-80 animate-in zoom-in-50 duration-200 pointer-events-none">
-                                                <span className="text-4xl font-bold text-red-500 uppercase tracking-widest">Nope</span>
+                                                <span className="text-4xl font-bold text-red-500 uppercase tracking-widest">{t('discover.nope')}</span>
                                             </div>
                                         )}
 
@@ -596,7 +598,7 @@ const Discover = () => {
                                             <div className="flex flex-wrap gap-2 mt-4">
                                                 {currentProfile.interests?.slice(0, 3).map((interest, i) => (
                                                     <span key={i} className="bg-white/20 backdrop-blur-md text-white text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border border-white/30 shadow-sm">
-                                                        {interest}
+                                                        {t(`interests.${interest}`)}
                                                     </span>
                                                 ))}
                                             </div>
@@ -644,26 +646,36 @@ const Discover = () => {
             {/* Match Overlay */}
             {showMatchAnimation && (
                 <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center animate-in fade-in zoom-in duration-300">
-                    <h2 className="text-white text-5xl font-bold mb-8 animate-bounce font-display tracking-tight text-center">It's a Match!</h2>
+                    <h2 className="text-white text-5xl font-bold mb-8 animate-bounce font-display tracking-tight text-center">{t('discover.itsAMatch')}</h2>
                     <div className="flex items-center gap-6 mb-10">
-                        <div className="size-24 rounded-full bg-cover bg-center border-4 border-white shadow-2xl" style={{ backgroundImage: `url('${userProfile?.images?.[0] || 'https://via.placeholder.com/150'}')` }}></div>
-                        <div className="size-16 bg-white rounded-full flex items-center justify-center animate-pulse shadow-xl">
-                            <span className="material-symbols-outlined text-4xl text-primary filled-icon">favorite</span>
+                        <div className="flex items-center gap-6 mb-10">
+                            <div className="size-24 rounded-full bg-cover bg-center border-4 border-white shadow-2xl" style={{
+                                backgroundImage: `url('${userProfile?.isAvatarMode
+                                    ? (userProfile.avatarId ? getAvatarUrl(userProfile.avatarId) : getAvatar(userProfile.uid || user.uid))
+                                    : (userProfile?.images?.[0] || 'https://via.placeholder.com/150')}')`
+                            }}></div>
+                            <div className="size-16 bg-white rounded-full flex items-center justify-center animate-pulse shadow-xl">
+                                <span className="material-symbols-outlined text-4xl text-primary filled-icon">favorite</span>
+                            </div>
+                            <div className="size-24 rounded-full bg-cover bg-center border-4 border-white shadow-2xl" style={{
+                                backgroundImage: `url('${matchedUser?.isAvatarMode
+                                    ? (matchedUser.avatarId ? getAvatarUrl(matchedUser.avatarId) : getAvatar(matchedUser.id))
+                                    : (matchedUser?.images?.[0] || 'https://via.placeholder.com/150')}')`
+                            }}></div>
                         </div>
-                        <div className="size-24 rounded-full bg-cover bg-center border-4 border-white shadow-2xl" style={{ backgroundImage: `url('${matchedUser?.images?.[0] || 'https://via.placeholder.com/150'}')` }}></div>
                     </div>
                     <div className="flex flex-col gap-3 w-64">
                         <button
                             onClick={goToChat}
                             className="w-full bg-primary text-white py-4 rounded-full font-bold shadow-lg hover:scale-105 transition-transform flex items-center justify-center gap-2"
                         >
-                            <span className="material-symbols-outlined">chat_bubble</span> Say Hello
+                            <span className="material-symbols-outlined">chat_bubble</span> {t('discover.sayHello')}
                         </button>
                         <button
                             onClick={closeMatchAnimation}
                             className="w-full bg-white/10 text-white py-3 rounded-full font-bold hover:bg-white/20 transition-colors"
                         >
-                            Keep Exploring
+                            {t('discover.keepExploring')}
                         </button>
                     </div>
                 </div>

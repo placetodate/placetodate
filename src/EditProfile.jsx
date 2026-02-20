@@ -8,20 +8,24 @@ import { db, auth, storage } from "./firebase";
 import { Link } from 'react-router-dom';
 import { resizeImage } from './utils/imageUtils';
 import { COUNTRIES, detectUserCountry, fetchCities } from './utils/locations';
+
 import BottomNav from './BottomNav';
+import { useTranslation, Trans } from 'react-i18next';
 
 const EditProfile = () => {
+    const { t, i18n } = useTranslation();
+    const isRtl = i18n.dir() === 'rtl';
 
     const AVAILABLE_INTERESTS = [
-        "Live Music", "Tech Events", "Art Galleries", "Wine Tasting", "Outdoor Movies",
-        "Coffee Roasting", "Jazz Nights", "Hiking", "Cooking Classes", "Foodie Tours",
-        "Yoga", "Board Games", "Photography", "Surfing", "Gaming", "Theater",
-        "Museums", "Nightlife", "Volunteering", "Travel", "Reading", "Pets"
+        "liveMusic", "techEvents", "artGalleries", "wineTasting", "outdoorMovies",
+        "coffeeRoasting", "jazzNights", "hiking", "cookingClasses", "foodieTours",
+        "yoga", "boardGames", "photography", "surfing", "gaming", "theater",
+        "museums", "nightlife", "volunteering", "travel", "reading", "pets"
     ];
 
     const navigate = useNavigate();
     const location = useLocation();
-    const hideBackButton = location.state?.hideBackButton;
+    const showBackButton = location.state?.showBackButton;
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -336,7 +340,7 @@ const EditProfile = () => {
 
     const validateImages = (currentImages, avatarMode) => {
         if (!avatarMode && !currentImages.some(img => img !== null)) {
-            setFormErrors(prev => ({ ...prev, images: "At least 1 photo is required" }));
+            setFormErrors(prev => ({ ...prev, images: t('editProfile.atLeastOnePhoto') }));
         } else {
             setFormErrors(prev => {
                 const newErrors = { ...prev };
@@ -413,16 +417,16 @@ const EditProfile = () => {
 
     const validateForm = () => {
         const errors = {};
-        if (!name.trim()) errors.name = "Name is required";
-        if (!birthDate) errors.birthDate = "Date of Birth is required";
-        if (!isAvatarMode && !images.some(img => img !== null)) errors.images = "At least 1 photo is required";
+        if (!name.trim()) errors.name = t('editProfile.nameRequired');
+        if (!birthDate) errors.birthDate = t('editProfile.dobRequired');
+        if (!isAvatarMode && !images.some(img => img !== null)) errors.images = t('editProfile.atLeastOnePhoto');
 
         const age = new Date().getFullYear() - new Date(birthDate).getFullYear();
-        if (age < 18) errors.birthDate = "You must be at least 18 years old";
+        if (age < 18) errors.birthDate = t('editProfile.under18');
 
-        if (selectedInterests.length === 0) errors.interests = "Select at least 1 interest";
+        if (selectedInterests.length === 0) errors.interests = t('editProfile.selectInterest');
 
-        if (!isProfileComplete && !legalAgreed) errors.legal = "You must agree to the Terms & Privacy Policy";
+        if (!isProfileComplete && !legalAgreed) errors.legal = t('editProfile.agreeLegal');
 
         setFormErrors(errors);
         return Object.keys(errors).length === 0;
@@ -475,14 +479,14 @@ const EditProfile = () => {
             <div className="relative flex w-full max-w-[430px] flex-col h-full bg-soft-white shadow-xl border-x border-light-gray">
                 {/* Header - Sticky */}
                 <div className="shrink-0 z-40 w-full flex items-center bg-white/80 backdrop-blur-md p-4 justify-between border-b border-border-light">
-                    {!hideBackButton ? (
-                        <button onClick={() => navigate(-1)} className="text-text-dark flex size-10 shrink-0 items-center justify-center bg-gray-100 rounded-full">
-                            <span className="material-symbols-outlined">arrow_back_ios_new</span>
+                    {showBackButton ? (
+                        <button onClick={() => navigate(-1)} className="text-gray-900 dark:text-white flex size-10 shrink-0 items-center justify-center bg-gray-100 dark:bg-white/10 rounded-full">
+                            <span className="material-symbols-outlined rtl-mirror">arrow_back_ios_new</span>
                         </button>
                     ) : (
                         <div className="size-10"></div>
                     )}
-                    <h2 className="text-text-dark text-lg font-bold leading-tight tracking-tight flex-1 text-center">Edit My Profile</h2>
+                    <h2 className="text-text-dark text-lg font-bold leading-tight tracking-tight flex-1 text-center">{t('editProfile.title')}</h2>
                     <div className="flex w-10 items-center justify-end">
                         <div className="size-10"></div>
                     </div>
@@ -498,8 +502,14 @@ const EditProfile = () => {
                     )}
                     <section className="mb-6">
                         <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-bold tracking-tight text-dark-gray">Your Photos {!isAvatarMode && <span className="text-red-600">*</span>}</h3>
-                            <span className="text-sm text-primary font-semibold">{images.filter(Boolean).length}/6 Slots</span>
+                            <h3 className="text-lg font-bold tracking-tight text-dark-gray">{t('editProfile.photos')} {!isAvatarMode && <span className="text-red-600">*</span>}</h3>
+                            <span className="text-sm text-primary font-semibold">
+                                {isRtl ? (
+                                    <span dir="ltr" className="inline-block">{t('editProfile.slots', { count: images.filter(Boolean).length })}</span>
+                                ) : (
+                                    t('editProfile.slots', { count: images.filter(Boolean).length })
+                                )}
+                            </span>
                         </div>
                         {formErrors.images && <p className="text-red-600 text-sm mb-2 font-medium">{formErrors.images}</p>}
 
@@ -604,10 +614,10 @@ const EditProfile = () => {
                                 <div className="flex-1">
                                     <div className="flex items-center gap-2 mb-1">
                                         <span className="material-symbols-outlined text-purple-600">face</span>
-                                        <p className="font-bold text-dark-gray">Show Face Avatar</p>
+                                        <p className="font-bold text-dark-gray">{t('editProfile.avatarMode')}</p>
                                     </div>
                                     <p className="text-sm text-medium-gray">
-                                        Instead of your photos, users will see a generated avatar. This helps maintain privacy while keeping your profile fun!
+                                        {t('editProfile.avatarModeDesc')}
                                     </p>
                                 </div>
                             </label>
@@ -632,7 +642,7 @@ const EditProfile = () => {
                                         className="flex items-center gap-2 px-3 py-1.5 bg-white border border-purple-200 text-purple-600 rounded-full text-xs font-bold shadow-sm hover:bg-purple-50 transition-colors"
                                     >
                                         <span className="material-symbols-outlined text-sm">refresh</span>
-                                        Shuffle Look
+                                        {t('editProfile.shuffle')}
                                     </button>
                                 </div>
                             )}
@@ -640,19 +650,19 @@ const EditProfile = () => {
                     </section>
 
                     <section className="space-y-8 mb-6">
-                        <h3 className="text-lg font-bold tracking-tight text-dark-gray border-l-4 border-primary pl-3">Personal Information</h3>
+                        <h3 className="text-lg font-bold tracking-tight text-dark-gray border-l-4 border-primary pl-3">{t('editProfile.personalInfo')}</h3>
                         <div className="space-y-5">
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">Name <span className="text-red-600">*</span></label>
+                                <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">{t('editProfile.name')} <span className="text-red-600">*</span></label>
                                 <input
                                     className={`w-full bg-white border rounded-2xl h-14 px-4 text-base text-dark-gray focus:outline-none focus:ring-2 ${formErrors.name ? 'border-2 border-red-600 focus:ring-red-600/20' : 'border-border-light focus:ring-primary/20'}`}
                                     type="text"
-                                    placeholder="Your Name"
+                                    placeholder={t('editProfile.namePlaceholder')}
                                     value={name}
                                     onChange={(e) => {
                                         setName(e.target.value);
                                         if (!e.target.value.trim()) {
-                                            setFormErrors(prev => ({ ...prev, name: "Name is required" }));
+                                            setFormErrors(prev => ({ ...prev, name: t('editProfile.nameRequired') }));
                                         } else {
                                             setFormErrors(prev => {
                                                 const newErrors = { ...prev };
@@ -666,38 +676,38 @@ const EditProfile = () => {
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">Gender</label>
+                                <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">{t('editProfile.gender')}</label>
                                 <div className="relative">
                                     <select
                                         value={gender}
                                         onChange={(e) => setGender(e.target.value)}
                                         className="w-full bg-white border border-border-light rounded-2xl h-14 px-4 text-base text-dark-gray appearance-none focus:outline-none focus:ring-2 focus:ring-primary/20"
                                     >
-                                        <option value="female">Woman</option>
-                                        <option value="male">Man</option>
-                                        <option value="non-binary">Non-binary</option>
+                                        <option value="female">{t('editProfile.woman')}</option>
+                                        <option value="male">{t('editProfile.man')}</option>
+                                        <option value="non-binary">{t('editProfile.nonBinary')}</option>
                                     </select>
-                                    <span className="material-symbols-outlined absolute right-4 top-4 text-primary pointer-events-none font-bold">keyboard_arrow_down</span>
+                                    <span className={`material-symbols-outlined absolute top-4 text-primary pointer-events-none font-bold ${isRtl ? 'left-4' : 'right-4'}`}>keyboard_arrow_down</span>
                                 </div>
                             </div>
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">Interested In</label>
+                                <label className={`text-xs font-bold text-medium-gray uppercase tracking-wider pl-1 ${isRtl ? 'flex w-full justify-between items-center' : ''}`}><span>{t('editProfile.interestedIn')}</span></label>
                                 <div className="relative">
                                     <select
                                         value={interestedIn}
                                         onChange={(e) => setInterestedIn(e.target.value)}
                                         className="w-full bg-white border border-border-light rounded-2xl h-14 px-4 text-base text-dark-gray appearance-none focus:outline-none focus:ring-2 focus:ring-primary/20"
                                     >
-                                        <option value="men">Men</option>
-                                        <option value="women">Women</option>
-                                        <option value="everyone">Everyone</option>
+                                        <option value="men">{t('editProfile.men')}</option>
+                                        <option value="women">{t('editProfile.women')}</option>
+                                        <option value="everyone">{t('editProfile.everyone')}</option>
                                     </select>
-                                    <span className="material-symbols-outlined absolute right-4 top-4 text-primary pointer-events-none font-bold">keyboard_arrow_down</span>
+                                    <span className={`material-symbols-outlined absolute top-4 text-primary pointer-events-none font-bold ${isRtl ? 'left-4' : 'right-4'}`}>keyboard_arrow_down</span>
                                 </div>
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">Country</label>
+                                <label className={`text-xs font-bold text-medium-gray uppercase tracking-wider pl-1 ${isRtl ? 'flex w-full justify-between items-center' : ''}`}><span>{t('editProfile.country')}</span></label>
                                 <div className="relative">
                                     <select
                                         value={country}
@@ -707,17 +717,17 @@ const EditProfile = () => {
                                         }}
                                         className="w-full bg-white border border-border-light rounded-2xl h-14 px-4 text-base text-dark-gray appearance-none focus:outline-none focus:ring-2 focus:ring-primary/20"
                                     >
-                                        <option value="" disabled>Select country</option>
+                                        <option value="" disabled>{t('editProfile.selectCountry')}</option>
                                         {Object.keys(COUNTRIES).map((c) => (
                                             <option key={c} value={c}>{c}</option>
                                         ))}
                                     </select>
-                                    <span className="material-symbols-outlined absolute right-4 top-4 text-primary pointer-events-none font-bold">keyboard_arrow_down</span>
+                                    <span className={`material-symbols-outlined absolute top-4 text-primary pointer-events-none font-bold ${isRtl ? 'left-4' : 'right-4'}`}>keyboard_arrow_down</span>
                                 </div>
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">Living In</label>
+                                <label className={`text-xs font-bold text-medium-gray uppercase tracking-wider pl-1 ${isRtl ? 'flex w-full justify-between items-center' : ''}`}><span>{t('editProfile.livingIn')}</span></label>
                                 <div className="relative">
                                     <div className="relative">
                                         <input
@@ -729,7 +739,7 @@ const EditProfile = () => {
                                             }}
                                             onFocus={() => setShowCityDropdown(true)}
                                             disabled={!country}
-                                            placeholder={!country ? "Select a country first" : loadingCities ? "Loading cities..." : "Type to search city..."}
+                                            placeholder={!country ? t('editProfile.selectCountryFirst') : loadingCities ? t('editProfile.loadingCities') : t('editProfile.searchCity')}
                                             className="w-full bg-white border border-border-light rounded-2xl h-14 px-4 text-base text-dark-gray focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-gray-50 disabled:text-gray-400 placeholder:text-gray-400"
                                             autoComplete="off"
                                         />
@@ -756,34 +766,34 @@ const EditProfile = () => {
                                                     ))
                                                 ) : (
                                                     <div className="px-4 py-3 text-medium-gray text-sm italic">
-                                                        No cities found
+                                                        {t('editProfile.noCities')}
                                                     </div>
                                                 )}
                                             </div>
                                         )}
 
                                         {loadingCities && (
-                                            <div className="absolute right-4 top-4 size-5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                                            <div className={`absolute top-4 size-5 border-2 border-primary border-t-transparent rounded-full animate-spin ${isRtl ? 'left-4' : 'right-4'}`}></div>
                                         )}
                                         {!loadingCities && (
-                                            <span className="material-symbols-outlined absolute right-4 top-4 text-primary pointer-events-none font-bold">search</span>
+                                            <span className={`material-symbols-outlined absolute top-4 text-primary pointer-events-none font-bold ${isRtl ? 'left-4' : 'right-4'}`}>search</span>
                                         )}
                                     </div>
                                 </div>
                             </div>
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">Date of Birth <span className="text-red-600">*</span></label>
+                                <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">{t('editProfile.dob')} <span className="text-red-600">*</span></label>
                                 <div className="relative">
                                     <input
                                         value={birthDate}
                                         onChange={(e) => {
                                             setBirthDate(e.target.value);
                                             if (!e.target.value) {
-                                                setFormErrors(prev => ({ ...prev, birthDate: "Date of Birth is required" }));
+                                                setFormErrors(prev => ({ ...prev, birthDate: t('editProfile.dobRequired') }));
                                             } else {
                                                 const age = new Date().getFullYear() - new Date(e.target.value).getFullYear();
                                                 if (age < 18) {
-                                                    setFormErrors(prev => ({ ...prev, birthDate: "You must be at least 18 years old" }));
+                                                    setFormErrors(prev => ({ ...prev, birthDate: t('editProfile.under18') }));
                                                 } else {
                                                     setFormErrors(prev => {
                                                         const newErrors = { ...prev };
@@ -804,8 +814,8 @@ const EditProfile = () => {
 
                         <div className="space-y-4 pt-4">
                             <div className="flex items-center justify-between">
-                                <h3 className="text-lg font-bold tracking-tight text-dark-gray">Interests <span className="text-red-600">*</span></h3>
-                                <span className="text-xs font-medium text-medium-gray bg-light-gray/50 px-2 py-1 rounded-md">{selectedInterests.length} selected</span>
+                                <h3 className="text-lg font-bold tracking-tight text-dark-gray">{t('editProfile.interests')} <span className="text-red-600">*</span></h3>
+                                <span className="text-xs font-medium text-medium-gray bg-light-gray/50 px-2 py-1 rounded-md">{t('editProfile.selectedInterests', { count: selectedInterests.length })}</span>
                             </div>
                             {formErrors.interests && <p className="text-red-600 text-xs pl-1">{formErrors.interests}</p>}
                             <div className={`flex flex-wrap gap-2 transition-all rounded-xl ${formErrors.interests ? 'border-2 border-red-600 p-2' : ''}`}>
@@ -819,7 +829,7 @@ const EditProfile = () => {
                                                     const newInterests = selectedInterests.filter(i => i !== interest);
                                                     setSelectedInterests(newInterests);
                                                     if (newInterests.length === 0) {
-                                                        setFormErrors(prev => ({ ...prev, interests: "Select at least 1 interest" }));
+                                                        setFormErrors(prev => ({ ...prev, interests: t('editProfile.selectInterest') }));
                                                     }
                                                 } else {
                                                     setSelectedInterests(prev => {
@@ -838,22 +848,22 @@ const EditProfile = () => {
                                                 : 'border-light-gray bg-white text-medium-gray hover:bg-accent-blue/40'
                                                 }`}
                                         >
-                                            {interest}
+                                            {t(`interests.${interest}`)}
                                         </div>
                                     );
                                 })}
                             </div>
                         </div>
                         <div className="space-y-2 pt-4">
-                            <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">About myself</label>
+                            <label className="text-xs font-bold text-medium-gray uppercase tracking-wider pl-1">{t('editProfile.aboutMyself')}</label>
                             <textarea
                                 value={bio}
                                 onChange={(e) => setBio(e.target.value)}
                                 className="w-full bg-white border border-border-light rounded-3xl p-4 text-base text-dark-gray focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none placeholder:text-medium-gray/50"
-                                placeholder="Describe your ideal date or event vibe..."
+                                placeholder={t('editProfile.bioPlaceholder')}
                                 rows="4"
                             ></textarea>
-                            <p className="text-right text-[10px] text-medium-gray font-medium uppercase tracking-widest px-2">{bio.length} / 250</p>
+                            <p className="text-right text-[10px] text-medium-gray font-medium uppercase tracking-widest px-2" dir="ltr">{bio.length} / 250</p>
                         </div>
 
                         {/* General Matching Checkbox */}
@@ -871,10 +881,10 @@ const EditProfile = () => {
                                 <div className="flex-1">
                                     <div className="flex items-center gap-2 mb-1">
                                         <span className="material-symbols-outlined text-blue-600">all_inclusive</span>
-                                        <p className="font-bold text-dark-gray">Enable General Matching</p>
+                                        <p className="font-bold text-dark-gray">{t('editProfile.enableGeneralMatching')}</p>
                                     </div>
                                     <p className="text-sm text-medium-gray">
-                                        Allow users to find you in the general "Discover" search, even if you don't share an event.
+                                        {t('editProfile.enableGeneralMatchingDesc')}
                                     </p>
                                 </div>
                             </label>
@@ -891,7 +901,7 @@ const EditProfile = () => {
                                             onChange={(e) => {
                                                 setLegalAgreed(e.target.checked);
                                                 if (!e.target.checked) {
-                                                    setFormErrors(prev => ({ ...prev, legal: "You must agree to the Terms & Privacy Policy" }));
+                                                    setFormErrors(prev => ({ ...prev, legal: t('editProfile.agreeLegal') }));
                                                 } else {
                                                     setFormErrors(prev => {
                                                         const newErrors = { ...prev };
@@ -907,7 +917,13 @@ const EditProfile = () => {
                                     </div>
                                     <div className="flex-1">
                                         <p className={`text-sm font-medium ${formErrors.legal ? 'text-red-600' : 'text-text-main'}`}>
-                                            I agree to the <Link to="/terms" target="_blank" className="text-primary underline">Terms of Service</Link> and <Link to="/privacy" target="_blank" className="text-primary underline">Privacy Policy</Link>. <span className="text-red-600">*</span>
+                                            <Trans
+                                                i18nKey="editProfile.agreeToTerms"
+                                                components={[
+                                                    <Link to="/terms" target="_blank" className="text-primary underline">{t('static.terms.title')}</Link>,
+                                                    <Link to="/privacy" target="_blank" className="text-primary underline">{t('static.privacy.title')}</Link>
+                                                ]}
+                                            /> <span className="text-red-600">*</span>
                                         </p>
                                     </div>
                                 </label>
@@ -927,7 +943,7 @@ const EditProfile = () => {
                         {saving ? (
                             <span className="size-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                         ) : (
-                            <><span className="material-symbols-outlined">check_circle</span> Save Profile</>
+                            <><span className="material-symbols-outlined">check_circle</span> {t('editProfile.saveProfile')}</>
                         )}
                     </button>
                 </div>
@@ -936,8 +952,8 @@ const EditProfile = () => {
                 {croppingFile && previewUrl && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
                         <div className="relative w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl flex flex-col items-center animate-in zoom-in duration-200">
-                            <h3 className="text-xl font-bold text-text-dark mb-4">Adjust Photo</h3>
-                            <p className="text-sm text-medium-gray mb-6 text-center">Drag the image to adjust position</p>
+                            <h3 className="text-xl font-bold text-text-dark mb-4">{t('editProfile.adjustPhoto')}</h3>
+                            <p className="text-sm text-medium-gray mb-6 text-center">{t('editProfile.dragToAdjust')}</p>
 
                             <div
                                 className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden cursor-move border-2 border-primary/20 shadow-inner mb-6"
@@ -975,13 +991,13 @@ const EditProfile = () => {
                                     onClick={handleCancelUpload}
                                     className="w-full py-3 bg-gray-100 text-text-dark font-bold rounded-2xl active:scale-[0.98] transition-all hover:bg-gray-200"
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     onClick={handleConfirmUpload}
                                     className="w-full py-3 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 active:scale-[0.98] transition-all hover:bg-primary-dark"
                                 >
-                                    Save Photo
+                                    {t('editProfile.savePhoto')}
                                 </button>
                             </div>
                         </div>

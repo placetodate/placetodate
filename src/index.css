@@ -66,3 +66,8 @@ body {
   background-color: var(--color-background-dark);
   color: #ffffff;
 }
+
+/* RTL Support for Icons */
+[dir="rtl"] .rtl-mirror {
+  transform: scaleX(-1);
+}

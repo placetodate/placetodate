@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { getAvatar, getAvatarUrl } from './utils/avatarUtils';
 import { doc, getDoc, updateDoc, arrayUnion, arrayRemove } from "firebase/firestore";
 import { db, auth } from "./firebase";
@@ -8,6 +9,7 @@ import BottomNav from './BottomNav';
 import ShareModal from './ShareModal';
 
 const EventDetails = () => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const { id } = useParams();
     const [event, setEvent] = useState(null);
@@ -79,8 +81,8 @@ const EventDetails = () => {
     }, [event]);
 
     const formatDate = (dateString, timestamp, isAnytime) => {
-        if (isAnytime) return 'Anytime';
-        if (!dateString && !timestamp) return 'Date TBD';
+        if (isAnytime) return t('events.anytime');
+        if (!dateString && !timestamp) return t('events.dateTBD');
         const date = dateString ? new Date(dateString) : (timestamp?.toDate ? timestamp.toDate() : new Date(timestamp));
         return date.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     };
@@ -196,9 +198,9 @@ const EventDetails = () => {
                 {/* Header - Sticky */}
                 <div className="shrink-0 z-40 w-full flex items-center bg-white/80 dark:bg-background-dark/80 backdrop-blur-md p-4 justify-between border-b border-border-light dark:border-white/10 transition-colors duration-300">
                     <button onClick={() => navigate(-1)} className="text-text-dark dark:text-white flex size-10 shrink-0 items-center justify-center bg-gray-100 dark:bg-white/10 rounded-full hover:bg-gray-200 dark:hover:bg-white/20 transition-colors">
-                        <span className="material-symbols-outlined">arrow_back_ios_new</span>
+                        <span className="material-symbols-outlined rtl-mirror">arrow_back_ios_new</span>
                     </button>
-                    <h2 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-tight flex-1 text-center">Event Details</h2>
+                    <h2 className="text-text-dark dark:text-white text-lg font-bold leading-tight tracking-tight flex-1 text-center">{t('events.detailsTitle')}</h2>
                     <div className="flex w-10 items-center justify-end">
                         <button onClick={handleShare} className="flex size-10 items-center justify-center rounded-full bg-gray-100 dark:bg-white/10 text-text-dark dark:text-white hover:bg-gray-200 dark:hover:bg-white/20 transition-colors relative">
                             <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>share</span>
@@ -219,7 +221,7 @@ const EventDetails = () => {
                         >
                         </div>
                         <div className="absolute bottom-12 left-4 z-10">
-                            <span className="px-3 py-1 bg-primary text-xs font-bold uppercase tracking-widest rounded-full text-white shadow-sm">Trending Event</span>
+                            <span className="px-3 py-1 bg-primary text-xs font-bold uppercase tracking-widest rounded-full text-white shadow-sm">{t('events.trending')}</span>
                         </div>
                     </div>
 
@@ -239,7 +241,7 @@ const EventDetails = () => {
                                         <p className="text-text-dark dark:text-white text-base font-bold leading-normal">{formatDate(event.dateTime, event.createdAt, event.isAnytime)}</p>
                                         {!event.isAnytime && (
                                             <p className="text-primary text-sm font-bold leading-normal flex items-center gap-1">
-                                                Add to calendar
+                                                {t('events.addToCalendar')}
                                                 <span className="material-symbols-outlined text-sm">open_in_new</span>
                                             </p>
                                         )}
@@ -256,9 +258,9 @@ const EventDetails = () => {
                                         <span className="material-symbols-outlined">location_on</span>
                                     </div>
                                     <div className="flex flex-col justify-center">
-                                        <p className="text-text-dark dark:text-white text-base font-bold leading-normal max-w-[200px] truncate">{event.location?.name || 'Location TBD'}</p>
+                                        <p className="text-text-dark dark:text-white text-base font-bold leading-normal max-w-[200px] truncate">{event.location?.name || t('events.locationTBD')}</p>
                                         <p className="text-sky-500 text-sm font-bold leading-normal flex items-center gap-1">
-                                            Open in Maps
+                                            {t('events.openInMaps')}
                                             <span className="material-symbols-outlined text-sm">open_in_new</span>
                                         </p>
                                     </div>
@@ -266,16 +268,16 @@ const EventDetails = () => {
                             </button>
                         </div>
                         <div className="py-8">
-                            <h3 className="text-text-dark dark:text-white text-xl font-bold mb-3">About the event</h3>
+                            <h3 className="text-text-dark dark:text-white text-xl font-bold mb-3">{t('events.aboutEvent')}</h3>
                             <p className="text-text-muted dark:text-white/70 leading-relaxed">
-                                {event.description || "No description provided."}
+                                {event.description || t('events.noDescription')}
                             </p>
                         </div>
 
                         {hasJoined ? (
                             <div className="py-2">
                                 <div className="flex items-center justify-between mb-4">
-                                    <h3 className="text-text-dark dark:text-white text-xl font-bold">Who's Joining</h3>
+                                    <h3 className="text-text-dark dark:text-white text-xl font-bold">{t('events.whosJoining')}</h3>
                                 </div>
                                 <div className="flex gap-4 overflow-x-auto no-scrollbar -mx-4 px-4 pb-4">
                                     {attendeesData.map((attendee) => {
@@ -312,8 +314,8 @@ const EventDetails = () => {
                         ) : (
                             <div className="py-8 text-center bg-white dark:bg-white/5 rounded-2xl border border-border-light dark:border-white/10 mb-4 transition-colors">
                                 <span className="material-symbols-outlined text-4xl text-primary mb-2">lock</span>
-                                <p className="text-text-dark dark:text-white font-bold">Join to see who's going!</p>
-                                <p className="text-text-muted dark:text-white/60 text-sm px-8">Join this event to unlock the guest list and start matching.</p>
+                                <p className="text-text-dark dark:text-white font-bold">{t('events.lockedGuestList')}</p>
+                                <p className="text-text-muted dark:text-white/60 text-sm px-8">{t('events.guestListUnlock')}</p>
                             </div>
                         )}
                     </div>
@@ -321,7 +323,7 @@ const EventDetails = () => {
 
                 {/* Footer Join Button - Sticky */}
                 {/* Footer Join/Leave Button - Sticky */}
-                <div className="shrink-0 w-full pt-4 pb-4 px-6 bg-background-light dark:bg-background-dark border-t border-border-light dark:border-white/10 relative z-[60] mb-28 transition-colors duration-300">
+                <div className="shrink-0 w-full pt-4 pb-4 px-6 bg-background-light dark:bg-background-dark border-t border-border-light dark:border-white/10 relative z-[60] mb-20 transition-colors duration-300">
                     {hasJoined ? (
                         <button
                             onClick={handleLeaveEvent}
@@ -333,7 +335,7 @@ const EventDetails = () => {
                             ) : (
                                 <>
                                     <span className="material-symbols-outlined">cancel</span>
-                                    Leave Event
+                                    {t('events.leaveEvent')}
                                 </>
                             )}
                         </button>
@@ -348,7 +350,7 @@ const EventDetails = () => {
                             ) : (
                                 <>
                                     <span className="material-symbols-outlined">confirmation_number</span>
-                                    Join Event
+                                    {t('events.joinEvent')}
                                 </>
                             )}
                         </button>

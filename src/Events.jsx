@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { collection, query, orderBy, onSnapshot } from "firebase/firestore";
 import { db, auth } from "./firebase";
@@ -6,26 +7,29 @@ import { onAuthStateChanged } from "firebase/auth";
 import BottomNav from './BottomNav';
 
 const Events = () => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const [events, setEvents] = useState([]);
     const [filteredEvents, setFilteredEvents] = useState([]);
     const [user, setUser] = useState(null);
-    const [selectedFilter, setSelectedFilter] = useState('All');
+    const [selectedFilter, setSelectedFilter] = useState(() => {
+        return localStorage.getItem('events_active_filter') || 'all';
+    });
 
-    const filters = [
-        { id: 'all', label: 'All', icon: 'apps' },
-        { id: 'party', label: 'Party', icon: 'celebration' },
-        { id: 'theater', label: 'Theater', icon: 'theater_comedy' },
-        { id: 'bar', label: 'Bar', icon: 'local_bar' },
-        { id: 'restaurant', label: 'Restaurant', icon: 'restaurant' },
-        { id: 'coffee_shop', label: 'Coffee Shop', icon: 'coffee' },
-        { id: 'picnic', label: 'Picnic', icon: 'deck' },
-        { id: 'place', label: 'Place', icon: 'place' },
-        { id: 'course', label: 'Course', icon: 'school' },
-        { id: 'gym', label: 'Gym', icon: 'fitness_center' },
-        { id: 'shop', label: 'Shop', icon: 'shopping_bag' },
-        { id: 'rally', label: 'Rally', icon: 'campaign' },
-    ];
+    const filters = React.useMemo(() => [
+        { id: 'all', label: t('events.categories.All'), icon: 'apps' },
+        { id: 'party', label: t('events.categories.Party'), icon: 'celebration' },
+        { id: 'theater', label: t('events.categories.Theater'), icon: 'theater_comedy' },
+        { id: 'bar', label: t('events.categories.Bar'), icon: 'local_bar' },
+        { id: 'restaurant', label: t('events.categories.Restaurant'), icon: 'restaurant' },
+        { id: 'coffee_shop', label: t('events.categories.Coffee Shop'), icon: 'coffee' },
+        { id: 'picnic', label: t('events.categories.Picnic'), icon: 'deck' },
+        { id: 'place', label: t('events.categories.Place'), icon: 'place' },
+        { id: 'course', label: t('events.categories.Course'), icon: 'school' },
+        { id: 'gym', label: t('events.categories.Gym'), icon: 'fitness_center' },
+        { id: 'shop', label: t('events.categories.Shop'), icon: 'shopping_bag' },
+        { id: 'rally', label: t('events.categories.Rally'), icon: 'campaign' },
+    ], [t]);
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -47,12 +51,33 @@ const Events = () => {
         return () => unsubscribe();
     }, []);
 
+    // Persist filter selection
+    useEffect(() => {
+        localStorage.setItem('events_active_filter', selectedFilter);
+    }, [selectedFilter]);
+
     useEffect(() => {
         let result = [];
-        if (selectedFilter === 'All') {
+        if (selectedFilter === 'all') {
             result = [...events];
         } else {
-            result = events.filter(event => event.type === selectedFilter);
+            // Find the filter object to get the label (which matches db 'type')
+            // NOTE: This assumes DB types match the current translation of the label.
+            // If DB stores 'Party' but user is in Hebrew, filter.label will be 'מסיבה'.
+            // If DB stores 'Party' (English), this will FAIL in Hebrew.
+            // checking EditEvent.jsx... it saves `selectedEventType` which is `type.label`.
+            // So DB DOES contain translated strings?
+            // Wait, EditEvent.jsx:
+            // const eventTypes = [ ... { id: 'party', label: t('events.categories.Party') } ... ]
+            // setSelectedEventType(type.label)
+            // So yes, it saves the TRANSLATED label.
+            // So valid comparison is event.type === filter.label
+            const filterObj = filters.find(f => f.id === selectedFilter);
+            if (filterObj) {
+                result = events.filter(event => event.type === filterObj.label);
+            } else {
+                result = [...events]; // Fallback
+            }
         }
 
         // Filter out private events
@@ -74,7 +99,7 @@ const Events = () => {
         }
 
         setFilteredEvents(result);
-    }, [events, selectedFilter, user]);
+    }, [events, selectedFilter, user, filters]);
 
     const isToday = (timestamp) => {
         if (!timestamp) return false;
@@ -86,8 +111,8 @@ const Events = () => {
     };
 
     const formatDate = (dateString, timestamp, isAnytime) => {
-        if (isAnytime) return 'Anytime';
-        if (!dateString && !timestamp) return 'Date TBD';
+        if (isAnytime) return t('events.anytime');
+        if (!dateString && !timestamp) return t('events.dateTBD');
         const date = dateString ? new Date(dateString) : (timestamp?.toDate ? timestamp.toDate() : new Date(timestamp));
         return date.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     };
@@ -100,7 +125,7 @@ const Events = () => {
                         <div className="size-10 bg-primary rounded-full flex items-center justify-center">
                             <span className="material-symbols-outlined text-white" style={{ fontVariationSettings: "'FILL' 1" }}>favorite</span>
                         </div>
-                        <h2 className="text-text-main dark:text-white text-xl font-bold leading-tight tracking-tight">placeToDate</h2>
+                        <h2 className="text-text-main dark:text-white text-xl font-bold leading-tight tracking-tight">{t('events.title')}</h2>
                     </div>
                     <div className="flex gap-2">
                         <button onClick={() => navigate('/edit-event')} className="size-10 flex items-center justify-center rounded-full bg-accent-pastel dark:bg-white/10 hover:bg-pink-100 dark:hover:bg-white/20 transition-colors border border-pink-100 dark:border-white/10">
@@ -117,7 +142,7 @@ const Events = () => {
                             <div className="text-text-muted dark:text-white/40 flex items-center justify-center pl-4">
                                 <span className="material-symbols-outlined">search</span>
                             </div>
-                            <input className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-full text-text-main dark:text-white focus:outline-0 focus:ring-0 border-none bg-transparent h-full placeholder:text-text-muted/60 dark:placeholder:text-white/30 px-4 pl-2 text-base font-normal leading-normal" placeholder="Search social events..." />
+                            <input className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-full text-text-main dark:text-white focus:outline-0 focus:ring-0 border-none bg-transparent h-full placeholder:text-text-muted/60 dark:placeholder:text-white/30 px-4 pl-2 text-base font-normal leading-normal" placeholder={t('events.searchPlaceholder')} />
                         </div>
                     </label>
                 </div>
@@ -127,20 +152,20 @@ const Events = () => {
                     {filters.map((filter) => (
                         <button
                             key={filter.id}
-                            onClick={() => setSelectedFilter(filter.label)}
-                            className={`flex h-10 shrink-0 items-center justify-center gap-x-2 rounded-full px-5 transition-all ${selectedFilter === filter.label
+                            onClick={() => setSelectedFilter(filter.id)}
+                            className={`flex h-10 shrink-0 items-center justify-center gap-x-2 rounded-full px-5 transition-all ${selectedFilter === filter.id
                                 ? 'bg-primary text-white shadow-sm scale-105 font-bold'
                                 : 'bg-white dark:bg-white/5 border border-border-light dark:border-white/10 text-text-main dark:text-white font-medium hover:bg-gray-50 dark:hover:bg-white/10'
                                 }`}
                         >
-                            {filter.icon && <span className={`material-symbols-outlined text-sm ${selectedFilter === filter.label ? 'text-white' : 'text-text-muted dark:text-white/60'}`}>{filter.icon}</span>}
+                            {filter.icon && <span className={`material-symbols-outlined text-sm ${selectedFilter === filter.id ? 'text-white' : 'text-text-muted dark:text-white/60'}`}>{filter.icon}</span>}
                             <p className="text-sm">{filter.label}</p>
                         </button>
                     ))}
                 </div>
                 <div className="space-y-6 mb-[10px]">
                     {filteredEvents.length === 0 ? (
-                        <p className="text-text-muted dark:text-white/50 text-center pt-8">No events found for this category.</p>
+                        <p className="text-text-muted dark:text-white/50 text-center pt-8">{t('events.noEvents')}</p>
                     ) : (
                         filteredEvents.map((event) => {
                             const isJoined = user && event.attendees && event.attendees.includes(user.uid);
@@ -161,7 +186,7 @@ const Events = () => {
                                         ></div>
                                         {isToday(event.createdAt) && (
                                             <div className="absolute top-4 right-4 z-20">
-                                                <span className="bg-primary/90 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-white shadow-md">New</span>
+                                                <span className="bg-primary/90 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-white shadow-md">{t('events.newBadge')}</span>
                                             </div>
                                         )}
                                         {user && event.createdBy === user.uid && (
@@ -182,7 +207,7 @@ const Events = () => {
                                         <div>
                                             <p className="text-text-main dark:text-white text-xl font-bold leading-tight tracking-tight">{event.title}</p>
                                             <p className="text-primary text-sm font-semibold mt-1">
-                                                {event.attendees ? event.attendees.length : 0} people joining
+                                                {t('events.peopleJoining', { count: event.attendees ? event.attendees.length : 0 })}
                                             </p>
                                         </div>
                                         <div className="flex items-end justify-between">
@@ -193,12 +218,12 @@ const Events = () => {
                                                 </div>
                                                 <div className="flex items-center gap-2 text-text-muted dark:text-white/60">
                                                     <span className="material-symbols-outlined text-[18px]">location_on</span>
-                                                    <p className="text-sm font-medium max-w-[150px] truncate">{event.location?.name || 'Location TBD'}</p>
+                                                    <p className="text-sm font-medium max-w-[150px] truncate">{event.location?.name || t('events.locationTBD')}</p>
                                                 </div>
                                             </div>
                                             {isJoined && (
                                                 <div className="flex items-center justify-center rounded-full h-10 px-6 bg-green-100 text-green-700 text-sm font-bold border border-green-200">
-                                                    Joined
+                                                    {t('events.joined')}
                                                 </div>
                                             )}
                                         </div>

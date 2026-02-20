@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { collection, addDoc, serverTimestamp, doc, getDoc, updateDoc, deleteDoc, Timestamp } from "firebase/firestore";
 import { storage, db, auth } from "./firebase";
@@ -10,6 +11,7 @@ import ShareModal from './ShareModal';
 import { DEFAULT_EVENT_IMAGES, isDefaultImage } from './utils/eventImages';
 
 const EditEvent = () => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const { id } = useParams();
     const isEditMode = !!id;
@@ -260,17 +262,17 @@ const EditEvent = () => {
     };
 
     const eventTypes = [
-        { id: 'party', label: 'Party', icon: 'celebration' },
-        { id: 'theater', label: 'Theater', icon: 'theater_comedy' },
-        { id: 'bar', label: 'Bar', icon: 'local_bar' },
-        { id: 'restaurant', label: 'Restaurant', icon: 'restaurant' },
-        { id: 'coffee_shop', label: 'Coffee Shop', icon: 'coffee' },
-        { id: 'picnic', label: 'Picnic', icon: 'deck' },
-        { id: 'place', label: 'Place', icon: 'place' },
-        { id: 'course', label: 'Course', icon: 'school' },
-        { id: 'gym', label: 'Gym', icon: 'fitness_center' },
-        { id: 'shop', label: 'Shop', icon: 'shopping_bag' },
-        { id: 'rally', label: 'Rally', icon: 'campaign' },
+        { id: 'party', label: t('events.categories.Party'), icon: 'celebration' },
+        { id: 'theater', label: t('events.categories.Theater'), icon: 'theater_comedy' },
+        { id: 'bar', label: t('events.categories.Bar'), icon: 'local_bar' },
+        { id: 'restaurant', label: t('events.categories.Restaurant'), icon: 'restaurant' },
+        { id: 'coffee_shop', label: t('events.categories.Coffee Shop'), icon: 'coffee' },
+        { id: 'picnic', label: t('events.categories.Picnic'), icon: 'deck' },
+        { id: 'place', label: t('events.categories.Place'), icon: 'place' },
+        { id: 'course', label: t('events.categories.Course'), icon: 'school' },
+        { id: 'gym', label: t('events.categories.Gym'), icon: 'fitness_center' },
+        { id: 'shop', label: t('events.categories.Shop'), icon: 'shopping_bag' },
+        { id: 'rally', label: t('events.categories.Rally'), icon: 'campaign' },
     ];
 
     useEffect(() => {
@@ -289,10 +291,10 @@ const EditEvent = () => {
             <div className="relative w-full max-w-[480px] h-full flex flex-col bg-background-soft shadow-xl">
                 {/* Header */}
                 <header className="shrink-0 z-40 w-full flex items-center bg-white/80 backdrop-blur-md p-4 justify-between border-b border-border-light">
-                    <button onClick={() => navigate(-1)} className="text-text-dark flex size-10 shrink-0 items-center justify-center bg-gray-100 rounded-full">
-                        <span className="material-symbols-outlined">arrow_back_ios_new</span>
+                    <button onClick={() => navigate(-1)} className="text-gray-900 dark:text-white flex size-10 shrink-0 items-center justify-center bg-gray-100 dark:bg-white/10 rounded-full">
+                        <span className="material-symbols-outlined rtl-mirror">arrow_back_ios_new</span>
                     </button>
-                    <h1 className="text-text-dark text-lg font-bold leading-tight tracking-tight flex-1 text-center">{isEditMode ? 'Edit Event' : 'New Event'}</h1>
+                    <h1 className="text-text-dark text-lg font-bold leading-tight tracking-tight flex-1 text-center">{isEditMode ? t('events.editEvent') : t('events.newEvent')}</h1>
                     <div className="flex w-10 items-center justify-end">
                         {isEditMode ? (
                             <button
@@ -334,7 +336,7 @@ const EditEvent = () => {
                                 }}
                             ></div>
                             <div className="absolute top-2 left-0 right-0 flex justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                                <span className="bg-black/50 text-white text-[10px] px-2 py-1 rounded-full backdrop-blur-sm">Drag to reposition</span>
+                                <span className="bg-black/50 text-white text-[10px] px-2 py-1 rounded-full backdrop-blur-sm">{t('events.dragReposition')}</span>
                             </div>
                             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                                 <button
@@ -357,10 +359,10 @@ const EditEvent = () => {
                         </div>
 
                         <div className="space-y-2 pt-4">
-                            <label className="text-sm font-bold text-primary ml-1">Event Name</label>
+                            <label className="text-sm font-bold text-primary ml-1">{t('events.eventName')}</label>
                             <input
                                 className={`form-input flex w-full min-w-0 flex-1 rounded-2xl text-text-soft-dark focus:outline-0 focus:ring-2 focus:ring-primary/20 bg-white h-14 placeholder:text-gray-400 px-4 text-base font-medium ${errors.eventName ? 'border-2 border-red-600 focus:ring-red-600/20' : 'border border-border-light'}`}
-                                placeholder="Event Name"
+                                placeholder={t('events.eventName')}
                                 value={eventName}
                                 onChange={(e) => {
                                     setEventName(e.target.value);
@@ -379,10 +381,10 @@ const EditEvent = () => {
                         </div>
                         <div className="flex flex-wrap items-end gap-4 py-3">
                             <label className="flex flex-col min-w-40 flex-1">
-                                <p className="text-sm font-bold text-primary mb-2 ml-1">Description</p>
+                                <p className="text-sm font-bold text-primary mb-2 ml-1">{t('events.description')}</p>
                                 <textarea
                                     className={`form-input flex w-full min-w-0 flex-1 resize-none rounded-2xl text-text-soft-dark focus:outline-0 focus:ring-2 focus:ring-primary/20 bg-white min-h-32 placeholder:text-gray-400 p-4 text-base font-medium ${errors.description ? 'border-2 border-red-600 focus:ring-red-600/20' : 'border border-border-light'}`}
-                                    placeholder="Describe the vibe..."
+                                    placeholder={t('events.describeVibe')}
                                     value={description}
                                     onChange={(e) => {
                                         setDescription(e.target.value);
@@ -401,7 +403,7 @@ const EditEvent = () => {
                             </label>
                         </div>
                         <div className="py-4">
-                            <p className="px-1 text-sm font-bold text-primary mb-3">Event Type</p>
+                            <p className="px-1 text-sm font-bold text-primary mb-3">{t('events.eventType')}</p>
                             <div className="flex flex-wrap gap-3">
                                 {eventTypes.map((type) => (
                                     <button
@@ -420,7 +422,7 @@ const EditEvent = () => {
                         </div>
                         <div className="py-4">
                             <div className="flex items-center justify-between mb-3 px-1">
-                                <p className="text-sm font-bold text-primary">When</p>
+                                <p className="text-sm font-bold text-primary">{t('events.when')}</p>
                                 <label className="flex items-center gap-2 cursor-pointer">
                                     <div className="relative inline-flex items-center">
                                         <input
@@ -431,7 +433,7 @@ const EditEvent = () => {
                                         />
                                         <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
                                     </div>
-                                    <span className="text-xs font-medium text-gray-500">Anytime</span>
+                                    <span className="text-xs font-medium text-gray-500">{t('events.anytime')}</span>
                                 </label>
                             </div>
 
@@ -440,7 +442,7 @@ const EditEvent = () => {
                                     <div className={`bg-white border rounded-2xl p-4 flex items-center gap-3 ${errors.dateTime ? 'border-2 border-red-600' : 'border-border-light'}`}>
                                         <span className="material-symbols-outlined text-primary">calendar_month</span>
                                         <div className="flex-1">
-                                            <p className="text-[10px] uppercase font-bold text-gray-400">Date & Time</p>
+                                            <p className="text-[10px] uppercase font-bold text-gray-400">{t('events.dateTime')}</p>
                                             <input
                                                 type="datetime-local"
                                                 value={dateTime}
@@ -465,7 +467,7 @@ const EditEvent = () => {
                             )}
                         </div>
                         <div className="flex items-center justify-between pt-4">
-                            <h3 className="text-sm font-bold text-primary ml-1">Location</h3>
+                            <h3 className="text-sm font-bold text-primary ml-1">{t('events.location')}</h3>
                             <span className="text-xs font-medium text-gray-400 max-w-[200px] truncate">{locationName}</span>
                         </div>
                         <div className="py-3 relative">
@@ -489,7 +491,7 @@ const EditEvent = () => {
                             </button>
                         </div>
                         <div className="flex items-center justify-between pt-4 pb-2">
-                            <h3 className="text-sm font-bold text-primary ml-1">Privacy</h3>
+                            <h3 className="text-sm font-bold text-primary ml-1">{t('events.privacy')}</h3>
                         </div>
                         <div className="bg-white border border-border-light rounded-2xl p-4 flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -497,8 +499,8 @@ const EditEvent = () => {
                                     <span className="material-symbols-outlined">{isPrivate ? 'lock' : 'public'}</span>
                                 </div>
                                 <div>
-                                    <p className="font-bold text-text-dark">Make this event private</p>
-                                    <p className="text-xs text-text-muted">Only attendees can see this event</p>
+                                    <p className="font-bold text-text-dark">{t('events.makePrivate')}</p>
+                                    <p className="text-xs text-text-muted">{t('events.privateDesc')}</p>
                                 </div>
                             </div>
                             <label className="relative inline-flex items-center cursor-pointer">
@@ -516,7 +518,7 @@ const EditEvent = () => {
                         disabled={uploading || Object.keys(errors).length > 0}
                         className="w-full bg-primary text-white py-4 rounded-2xl font-bold text-lg shadow-lg shadow-primary/20 flex items-center justify-center gap-3 active:scale-95 transition-transform disabled:opacity-70 disabled:cursor-not-allowed"
                     >
-                        {uploading ? 'Saving...' : (isEditMode ? 'Update Event Details' : 'Create Event')}
+                        {uploading ? t('events.saving') : (isEditMode ? t('events.update') : t('events.create'))}
                     </button>
 
                     {isEditMode && (
@@ -525,7 +527,7 @@ const EditEvent = () => {
                             disabled={uploading}
                             className="w-full bg-red-50 text-red-500 py-3 rounded-2xl font-bold text-lg border-2 border-red-100 flex items-center justify-center gap-3 active:scale-95 transition-transform hover:bg-red-100"
                         >
-                            Delete Event
+                            {t('events.delete')}
                         </button>
                     )}
                 </div>
@@ -539,23 +541,23 @@ const EditEvent = () => {
                                 <div className="size-16 rounded-full bg-red-50 flex items-center justify-center mb-2">
                                     <span className="material-symbols-outlined text-3xl text-red-500">delete_forever</span>
                                 </div>
-                                <h3 className="text-xl font-bold text-text-dark">Delete Event?</h3>
+                                <h3 className="text-xl font-bold text-text-dark">{t('events.deleteConfirmation')}</h3>
                                 <p className="text-text-muted leading-relaxed">
-                                    Are you sure you want to delete this event? This action cannot be undone.
+                                    {t('events.deleteWarning')}
                                 </p>
                                 <div className="grid grid-cols-2 gap-3 w-full mt-2">
                                     <button
                                         onClick={() => setShowDeleteModal(false)}
                                         className="py-3 rounded-2xl font-bold text-text-dark bg-gray-100 hover:bg-gray-200 transition-colors"
                                     >
-                                        Cancel
+                                        {t('events.cancel')}
                                     </button>
                                     <button
                                         onClick={confirmDelete}
                                         disabled={uploading}
                                         className="py-3 rounded-2xl font-bold text-white bg-red-500 hover:bg-red-600 shadow-lg shadow-red-500/30 transition-all active:scale-95 disabled:opacity-70 disabled:active:scale-100"
                                     >
-                                        {uploading ? 'Deleting...' : 'Delete'}
+                                        {uploading ? t('events.deleting') : t('events.delete').split(' ')[0]}
                                     </button>
                                 </div>
                             </div>

@@ -4,6 +4,7 @@ import './App.css';
 import app, { auth } from './firebase';
 import Login from './Login';
 import Home from './Home';
+import ForgotPassword from './ForgotPassword';
 import SignUp from './SignUp';
 import Events from './Events';
 import EditEvent from './EditEvent';
@@ -20,6 +21,7 @@ import PrivacyPolicy from './PrivacyPolicy';
 import Matches from './Matches';
 import Discover from './Discover';
 import DiscoverSettings from './DiscoverSettings';
+import i18n from './i18n';
 
 function App() {
   useEffect(() => {
@@ -34,6 +36,24 @@ function App() {
     } else {
       document.documentElement.classList.remove('dark');
     }
+  }, []);
+
+  // Update HTML dir attribute for RTL support
+  useEffect(() => {
+    const handleLanguageChange = (lng) => {
+      document.documentElement.dir = lng === 'he' || lng.startsWith('he') ? 'rtl' : 'ltr';
+      document.documentElement.lang = lng;
+    };
+
+    // Set initial
+    handleLanguageChange(i18n.language);
+
+    // Listen for changes
+    i18n.on('languageChanged', handleLanguageChange);
+
+    return () => {
+      i18n.off('languageChanged', handleLanguageChange);
+    };
   }, []);
 
   const ProtectedRoute = ({ children }) => {
@@ -69,6 +89,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/signup" element={<SignUp />} />
           <Route path="/events" element={<ProtectedRoute><Events /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />

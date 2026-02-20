@@ -65,7 +65,7 @@ export const addDummyUsers = async () => {
             const city = getRandomItem(ISRAEL_CITIES);
 
             // Generate random interests
-            const interests = ["Live Music", "Tech Events", "Art Galleries", "Wine Tasting", "Hiking", "Travel", "Foodie Tours", "Yoga"].sort(() => 0.5 - Math.random()).slice(0, 3);
+            const interests = ["liveMusic", "techEvents", "artGalleries", "wineTasting", "hiking", "travel", "foodieTours", "yoga"].sort(() => 0.5 - Math.random()).slice(0, 3);
 
             // Use different avatar services or patterns
             // randomuser.me provides realistic photos

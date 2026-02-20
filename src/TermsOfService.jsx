@@ -1,24 +1,24 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 const TermsOfService = () => {
+    const { t } = useTranslation();
     return (
-        <div className="bg-background-light text-[#1c0d16] min-h-screen p-8 font-display">
+        <div className="bg-background-light text-[#1c0d16] min-h-screen p-8 font-display" dir="ltr">
             <div className="max-w-2xl mx-auto">
-                <Link to="/" className="text-primary font-bold mb-6 inline-block hover:underline">← Back to Home</Link>
-                <h1 className="text-3xl font-bold mb-6">Terms of Service</h1>
-                <p className="mb-4">Welcome to Place to Date. By using our application, you agree to these terms.</p>
+                <Link to="/" className="text-primary font-bold mb-6 inline-block hover:underline">{t('static.terms.back', { lng: 'en' })}</Link>
+                <h1 className="text-3xl font-bold mb-6">{t('static.terms.title', { lng: 'en' })}</h1>
+                <p className="mb-8 text-lg">{t('static.terms.intro', { lng: 'en' })}</p>
 
-                <h2 className="text-xl font-bold mb-2 mt-6">1. Acceptance of Terms</h2>
-                <p className="mb-4">By accessing or using our service, you agree to be bound by these Terms of Service.</p>
+                {t('static.terms.sections', { returnObjects: true, lng: 'en' }).map((section, index) => (
+                    <div key={index} className="mb-6">
+                        <h2 className="text-xl font-bold mb-2">{section.title}</h2>
+                        <p className="mb-4 text-text-main/80 leading-relaxed">{section.content}</p>
+                    </div>
+                ))}
 
-                <h2 className="text-xl font-bold mb-2 mt-6">2. User Conduct</h2>
-                <p className="mb-4">You agree to use the service only for lawful purposes and in accordance with these Terms.</p>
-
-                <h2 className="text-xl font-bold mb-2 mt-6">3. Accounts</h2>
-                <p className="mb-4">You are responsible for maintaining the confidentiality of your account and password.</p>
-
-                <p className="mt-8 text-text-muted text-sm">Last updated: January 2026</p>
+                <p className="mt-8 text-text-muted text-sm">{t('static.terms.lastUpdated', { lng: 'en' })}</p>
             </div>
         </div>
     );

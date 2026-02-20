@@ -1,10 +1,12 @@
 import React, { useState, useRef } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
+import { useTranslation } from 'react-i18next';
 
 // logo import removed as we draw it
 // import logo from './assets/logo_no_text.png';
 
 const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
+    const { t } = useTranslation();
     const [view, setView] = useState('menu'); // 'menu', 'qr'
     const [copyFeedback, setCopyFeedback] = useState(false);
     const canvasRef = useRef(null);
@@ -16,7 +18,7 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
             try {
                 await navigator.share({
                     title: eventName,
-                    text: `Check out ${eventName} on PlaceToDate!`,
+                    text: t('share.shareText', { eventName }),
                     url: eventLink,
                 });
             } catch (err) {
@@ -99,9 +101,9 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
 
         // Measure Title text
         ctx.fillStyle = '#f4259d'; // primary
-        ctx.font = 'bold 80px "Plus Jakarta Sans", sans-serif';
+        ctx.font = 'bold 80px "Plus Jakarta Sans", Arial, sans-serif';
         ctx.textBaseline = 'middle';
-        const titleText = 'Place to Date';
+        const titleText = t('common.appName');
         const titleMetrics = ctx.measureText(titleText);
         const titleWidth = titleMetrics.width;
 
@@ -192,13 +194,13 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
         // Tagline
         y += 130;
         ctx.fillStyle = '#1c0d16';
-        ctx.font = 'bold 60px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('The best way to meet', width / 2, y);
+        ctx.font = 'bold 60px "Plus Jakarta Sans", Arial, sans-serif';
+        ctx.fillText(t('share.adTagline1'), width / 2, y);
 
         y += 75;
         ctx.fillStyle = '#f4259d';
-        ctx.font = 'bold italic 70px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('is in person.', width / 2, y);
+        ctx.font = 'bold italic 70px "Plus Jakarta Sans", Arial, sans-serif';
+        ctx.fillText(t('share.adTagline2'), width / 2, y);
 
         // CTA Box and QR
         y += 55;
@@ -223,9 +225,9 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
         // Subtext below QR
         const subtextY = boxY + boxHeight + 60;
         ctx.fillStyle = '#6b7280';
-        ctx.font = '600 36px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('Scan to find your match', width / 2, subtextY);
-        ctx.fillText('at this event right now!', width / 2, subtextY + 50);
+        ctx.font = '600 36px "Plus Jakarta Sans", Arial, sans-serif';
+        ctx.fillText(t('share.adScan1'), width / 2, subtextY);
+        ctx.fillText(t('share.adScan2'), width / 2, subtextY + 50);
 
         // Export
         const pngUrl = canvas.toDataURL("image/png");
@@ -266,7 +268,7 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={onClose}></div>
             <div className="relative bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl scale-100 transition-transform flex flex-col items-center animate-in zoom-in duration-200">
 
-                <h3 className="text-xl font-bold text-text-dark mb-6">Share Event</h3>
+                <h3 className="text-xl font-bold text-text-dark mb-6">{t('share.title')}</h3>
 
                 {view === 'menu' ? (
                     <div className="w-full space-y-3">
@@ -278,10 +280,10 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
                                 <div className="size-10 rounded-full bg-white border border-gray-200 flex items-center justify-center shadow-sm">
                                     <span className="material-symbols-outlined text-primary">share</span>
                                 </div>
-                                <span className="font-bold text-text-dark">Share Event Link</span>
+                                <span className="font-bold text-text-dark">{t('share.shareLink')}</span>
                             </div>
                             {copyFeedback ? (
-                                <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full animate-in fade-in">Copied!</span>
+                                <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full animate-in fade-in">{t('share.copied')}</span>
                             ) : (
                                 <span className="material-symbols-outlined text-gray-400 group-hover:text-primary transition-colors">chevron_right</span>
                             )}
@@ -295,7 +297,7 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
                                 <div className="size-10 rounded-full bg-white border border-gray-200 flex items-center justify-center shadow-sm">
                                     <span className="material-symbols-outlined text-text-dark">qr_code_2</span>
                                 </div>
-                                <span className="font-bold text-text-dark">Show QR Code</span>
+                                <span className="font-bold text-text-dark">{t('share.showQR')}</span>
                             </div>
                             <span className="material-symbols-outlined text-gray-400 group-hover:text-primary transition-colors">chevron_right</span>
                         </button>
@@ -317,7 +319,7 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
                                 className="w-full py-3 bg-white text-text-dark border border-gray-200 rounded-2xl font-bold hover:bg-gray-50 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
                             >
                                 <span className="material-symbols-outlined">download</span>
-                                Save QR
+                                {t('share.saveQR')}
                             </button>
                             {navigator.share && (
                                 <button
@@ -329,8 +331,8 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
                                                 try {
                                                     await navigator.share({
                                                         files: [file],
-                                                        title: 'Event QR',
-                                                        text: 'Scan to join!'
+                                                        title: t('share.qrTitle'),
+                                                        text: t('share.qrText')
                                                     });
                                                 } catch (e) { console.log(e); }
                                             });
@@ -339,7 +341,7 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
                                     className="w-full py-3 bg-white text-text-dark border border-gray-200 rounded-2xl font-bold hover:bg-gray-50 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
                                 >
                                     <span className="material-symbols-outlined">ios_share</span>
-                                    Share QR
+                                    {t('share.shareQR')}
                                 </button>
                             )}
                         </div>
@@ -348,14 +350,14 @@ const ShareModal = ({ isOpen, onClose, eventLink, eventName }) => {
                             className="w-full py-3 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-primary/20 hover:bg-primary-dark active:scale-[0.98] transition-all flex items-center justify-center gap-2 mb-3"
                         >
                             <span className="material-symbols-outlined">campaign</span>
-                            Download "Place to Date" Ad
+                            {t('share.downloadAd')}
                         </button>
 
                         <button
                             onClick={() => setView('menu')}
                             className="text-text-muted font-bold hover:text-text-dark transition-colors py-2"
                         >
-                            Back
+                            {t('share.back')}
                         </button>
                     </div>
                 )}
