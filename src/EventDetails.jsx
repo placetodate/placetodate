@@ -279,7 +279,7 @@ const EventDetails = () => {
                                 <div className="flex items-center justify-between mb-4">
                                     <h3 className="text-text-dark dark:text-white text-xl font-bold">{t('events.whosJoining')}</h3>
                                 </div>
-                                <div className="flex gap-4 overflow-x-auto no-scrollbar -mx-4 px-4 pb-4">
+                                <div className="flex gap-4 overflow-x-auto touch-pan-x overscroll-x-contain no-scrollbar -mx-4 px-4 pb-4">
                                     {attendeesData.map((attendee) => {
                                         const age = attendee.birthDate ? new Date().getFullYear() - new Date(attendee.birthDate).getFullYear() : 'N/A';
 
@@ -295,9 +295,9 @@ const EventDetails = () => {
                                                 className="flex-none w-40 relative group cursor-pointer active:scale-95 transition-transform"
                                             >
                                                 <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden border border-border-light dark:border-white/10 shadow-sm bg-white dark:bg-white/5">
-                                                    <img className="w-full h-full object-cover" src={imageUrl} alt={attendee.name || 'User'} />
-                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-                                                    <div className="absolute bottom-3 left-3">
+                                                    <img className="w-full h-full object-cover pointer-events-none" src={imageUrl} alt={attendee.name || 'User'} />
+                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
+                                                    <div className="absolute bottom-3 left-3 pointer-events-none">
                                                         <p className="text-white font-bold text-sm">{attendee.name}, {age}</p>
                                                     </div>
                                                 </div>

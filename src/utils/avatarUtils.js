@@ -1,4 +1,4 @@
-const avatarGlob = import.meta.glob(['../assets/avatars/generated_avatar_*.png', '../assets/avatars/random_avatar_*.jpg'], { eager: true });
+const avatarGlob = import.meta.glob(['../assets/avatars/*.png', '../assets/avatars/*.jpg', '../assets/avatars/*.jpeg'], { eager: true });
 const avatarMap = {};
 const avatarIds = [];
 
