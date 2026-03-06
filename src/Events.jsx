@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { collection, query, orderBy, onSnapshot } from "firebase/firestore";
+import { collection, query, orderBy, onSnapshot, where } from "firebase/firestore";
 import { db, auth } from "./firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import BottomNav from './BottomNav';
@@ -12,6 +12,8 @@ const Events = () => {
     const [events, setEvents] = useState([]);
     const [filteredEvents, setFilteredEvents] = useState([]);
     const [user, setUser] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [selectedFilter, setSelectedFilter] = useState(() => {
         return localStorage.getItem('events_active_filter') || 'all';
     });
@@ -38,18 +40,48 @@ const Events = () => {
         return () => unsubscribe();
     }, []);
 
+    // Debounce search to avoid a Firestore query on every keystroke
     useEffect(() => {
-        const q = query(collection(db, "events"), orderBy("createdAt", "desc"));
+        const timer = setTimeout(() => setDebouncedSearch(searchQuery), 400);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
+
+    useEffect(() => {
+        const hasSearch = debouncedSearch.trim() !== '';
+        const hasFilter = selectedFilter !== 'all';
+        const filterObj = hasFilter ? filters.find(f => f.id === selectedFilter) : null;
+        const s = hasSearch ? debouncedSearch.trim().toLowerCase() : '';
+
+        const constraints = [];
+
+        // Category equality filter
+        if (hasFilter && filterObj) {
+            constraints.push(where('type', '==', filterObj.label));
+        }
+
+        // Text prefix search on stored lowercase field
+        if (hasSearch) {
+            constraints.push(where('titleLowerCase', '>=', s));
+            constraints.push(where('titleLowerCase', '<=', s + '\uf8ff'));
+            constraints.push(orderBy('titleLowerCase'));
+        } else {
+            constraints.push(orderBy('createdAt', 'desc'));
+        }
+
+        const q = query(collection(db, "events"), ...constraints);
+
         const unsubscribe = onSnapshot(q, (snapshot) => {
             const eventsData = snapshot.docs.map(doc => ({
                 id: doc.id,
                 ...doc.data()
             }));
             setEvents(eventsData);
+        }, (error) => {
+            console.error("Error fetching events:", error);
         });
 
         return () => unsubscribe();
-    }, []);
+    }, [debouncedSearch, selectedFilter, filters]);
 
     // Persist filter selection
     useEffect(() => {
@@ -57,30 +89,9 @@ const Events = () => {
     }, [selectedFilter]);
 
     useEffect(() => {
-        let result = [];
-        if (selectedFilter === 'all') {
-            result = [...events];
-        } else {
-            // Find the filter object to get the label (which matches db 'type')
-            // NOTE: This assumes DB types match the current translation of the label.
-            // If DB stores 'Party' but user is in Hebrew, filter.label will be 'מסיבה'.
-            // If DB stores 'Party' (English), this will FAIL in Hebrew.
-            // checking EditEvent.jsx... it saves `selectedEventType` which is `type.label`.
-            // So DB DOES contain translated strings?
-            // Wait, EditEvent.jsx:
-            // const eventTypes = [ ... { id: 'party', label: t('events.categories.Party') } ... ]
-            // setSelectedEventType(type.label)
-            // So yes, it saves the TRANSLATED label.
-            // So valid comparison is event.type === filter.label
-            const filterObj = filters.find(f => f.id === selectedFilter);
-            if (filterObj) {
-                result = events.filter(event => event.type === filterObj.label);
-            } else {
-                result = [...events]; // Fallback
-            }
-        }
+        let result = [...events];
 
-        // Filter out private events
+        // Filter out private events (user-dependent, handled client-side)
         result = result.filter(event => {
             if (!event.isPrivate) return true;
             if (!user) return false;
@@ -99,7 +110,13 @@ const Events = () => {
         }
 
         setFilteredEvents(result);
-    }, [events, selectedFilter, user, filters]);
+    }, [events, user]);
+
+    const formatCount = (n) => {
+        if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+        if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'K';
+        return n;
+    };
 
     const isToday = (timestamp) => {
         if (!timestamp) return false;
@@ -139,10 +156,15 @@ const Events = () => {
                 <div className="pb-2">
                     <label className="flex flex-col min-w-40 h-12 w-full">
                         <div className="flex w-full flex-1 items-stretch rounded-full h-full bg-gray-50 dark:bg-white/5 border border-border-light dark:border-white/10 overflow-hidden transition-colors">
-                            <div className="text-text-muted dark:text-white/40 flex items-center justify-center pl-4">
+                            <div className="text-text-muted dark:text-white/40 flex items-center justify-center px-3">
                                 <span className="material-symbols-outlined">search</span>
                             </div>
-                            <input className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-full text-text-main dark:text-white focus:outline-0 focus:ring-0 border-none bg-transparent h-full placeholder:text-text-muted/60 dark:placeholder:text-white/30 px-4 pl-2 text-base font-normal leading-normal" placeholder={t('events.searchPlaceholder')} />
+                            <input
+                                className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-full text-text-main dark:text-white focus:outline-0 focus:ring-0 border-none bg-transparent h-full placeholder:text-text-muted/60 dark:placeholder:text-white/30 px-4 pl-2 text-base font-normal leading-normal"
+                                placeholder={t('events.searchPlaceholder')}
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
                         </div>
                     </label>
                 </div>
@@ -207,7 +229,7 @@ const Events = () => {
                                         <div>
                                             <p className="text-text-main dark:text-white text-xl font-bold leading-tight tracking-tight">{event.title}</p>
                                             <p className="text-primary text-sm font-semibold mt-1">
-                                                {t('events.peopleJoining', { count: event.attendees ? event.attendees.length : 0 })}
+                                                {t('events.peopleJoining', { count: formatCount(event.attendeesCount ?? (event.attendees ? event.attendees.length : 0)) })}
                                             </p>
                                         </div>
                                         <div className="flex items-end justify-between">

@@ -31,10 +31,10 @@ service cloud.firestore {
       // Authenticated users can create
       allow create: if isAuthenticated();
       // Only the creator can update or delete, or admin
-      // ALLOW also if updating ONLY attendees (joining/leaving)
+      // ALLOW also if updating ONLY attendees + attendeesCount (joining/leaving)
       allow update: if isAuthenticated() && (
-        (resource.data.createdBy == request.auth.uid || isAdmin()) || 
-        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attendees']))
+        (resource.data.createdBy == request.auth.uid || isAdmin()) ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attendees', 'attendeesCount']))
       );
       allow delete: if isAuthenticated() && (resource.data.createdBy == request.auth.uid || isAdmin());
     }

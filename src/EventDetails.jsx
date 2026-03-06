@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getAvatar, getAvatarUrl } from './utils/avatarUtils';
-import { doc, getDoc, updateDoc, arrayUnion, arrayRemove } from "firebase/firestore";
+import { doc, getDoc, updateDoc, arrayUnion, arrayRemove, increment } from "firebase/firestore";
 import { db, auth } from "./firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import BottomNav from './BottomNav';
@@ -20,6 +20,8 @@ const EventDetails = () => {
     const [showCopyFeedback, setShowCopyFeedback] = useState(false);
     const [showShareModal, setShowShareModal] = useState(false);
     const [isJoining, setIsJoining] = useState(false);
+    const [showAttendeesSheet, setShowAttendeesSheet] = useState(false);
+    const [attendeesSearch, setAttendeesSearch] = useState('');
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -99,7 +101,8 @@ const EventDetails = () => {
             console.log("Updating document...");
             const docRef = doc(db, "events", id);
             await updateDoc(docRef, {
-                attendees: arrayUnion(user.uid)
+                attendees: arrayUnion(user.uid),
+                attendeesCount: increment(1)
             });
             console.log("Joined successfully");
             setHasJoined(true);
@@ -118,7 +121,8 @@ const EventDetails = () => {
         try {
             const docRef = doc(db, "events", id);
             await updateDoc(docRef, {
-                attendees: arrayRemove(user.uid)
+                attendees: arrayRemove(user.uid),
+                attendeesCount: increment(-1)
             });
             setHasJoined(false);
         } catch (error) {
@@ -278,37 +282,51 @@ const EventDetails = () => {
                             <div className="py-2">
                                 <div className="flex items-center justify-between mb-4">
                                     <h3 className="text-text-dark dark:text-white text-xl font-bold">{t('events.whosJoining')}</h3>
+                                    {attendeesData.length > 0 && (
+                                        <button onClick={() => setShowAttendeesSheet(true)} className="text-primary text-sm font-bold">
+                                            {t('events.seeAll')}
+                                        </button>
+                                    )}
                                 </div>
-                                <div className="flex gap-4 overflow-x-auto touch-pan-x overscroll-x-contain no-scrollbar -mx-4 px-4 pb-4">
-                                    {attendeesData.map((attendee) => {
-                                        const age = attendee.birthDate ? new Date().getFullYear() - new Date(attendee.birthDate).getFullYear() : 'N/A';
-
-                                        const imageUrl = attendee.isAvatarMode
+                                {/* Attendee cards: first 3 large + "+" card */}
+                                <div className="flex gap-3 overflow-x-auto touch-pan-x overscroll-x-contain no-scrollbar -mx-4 px-4 pb-4">
+                                    {attendeesData.slice(0, 3).map((attendee) => {
+                                        const age = attendee.birthDate ? new Date().getFullYear() - new Date(attendee.birthDate).getFullYear() : null;
+                                        const imgUrl = attendee.isAvatarMode
                                             ? (attendee.avatarId ? getAvatarUrl(attendee.avatarId) : getAvatar(attendee.uid))
-                                            : (attendee.images && attendee.images.find(img => img) ? attendee.images.find(img => img) : 'https://via.placeholder.com/150');
-                                        const isMatch = false;
-
+                                            : (attendee.images?.find(img => img) || 'https://via.placeholder.com/150');
                                         return (
                                             <div
                                                 key={attendee.uid}
                                                 onClick={() => navigate(`/profile/${attendee.uid}`)}
-                                                className="flex-none w-40 relative group cursor-pointer active:scale-95 transition-transform"
+                                                className="flex-none w-40 cursor-pointer active:scale-95 transition-transform"
                                             >
                                                 <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden border border-border-light dark:border-white/10 shadow-sm bg-white dark:bg-white/5">
-                                                    <img className="w-full h-full object-cover pointer-events-none" src={imageUrl} alt={attendee.name || 'User'} />
-                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none"></div>
-                                                    <div className="absolute bottom-3 left-3 pointer-events-none">
-                                                        <p className="text-white font-bold text-sm">{attendee.name}, {age}</p>
+                                                    <img className="w-full h-full object-cover" src={imgUrl} alt={attendee.name || 'User'} />
+                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                                                    <div className="absolute bottom-3 left-3">
+                                                        <p className="text-white font-bold text-sm">{attendee.name}{age ? `, ${age}` : ''}</p>
                                                     </div>
                                                 </div>
-                                                {isMatch && (
-                                                    <button className="absolute -bottom-2 right-2 size-10 bg-primary rounded-full flex items-center justify-center shadow-lg border-2 border-white dark:border-background-dark">
-                                                        <span className="material-symbols-outlined text-white text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>favorite</span>
-                                                    </button>
-                                                )}
                                             </div>
                                         );
                                     })}
+                                    {/* "+" card to open full list */}
+                                    {attendeesData.length > 3 && (
+                                        <div
+                                            onClick={() => setShowAttendeesSheet(true)}
+                                            className="flex-none w-40 cursor-pointer active:scale-95 transition-transform"
+                                        >
+                                            <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden border border-border-light dark:border-white/10 shadow-sm bg-accent-pastel dark:bg-white/5 flex flex-col items-center justify-center gap-2">
+                                                <div className="size-12 rounded-full bg-primary flex items-center justify-center shadow-md">
+                                                    <span className="material-symbols-outlined text-white text-2xl">add</span>
+                                                </div>
+                                                <p className="text-primary dark:text-white font-bold text-sm text-center px-2">
+                                                    {t('events.seeAll')} <span dir="ltr">+{attendeesData.length - 3}</span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         ) : (
@@ -366,6 +384,84 @@ const EventDetails = () => {
                     eventLink={window.location.href}
                     eventName={event.title}
                 />
+
+                {/* Attendees Bottom Sheet */}
+                {showAttendeesSheet && (
+                    <div className="absolute inset-0 z-[70] flex flex-col justify-end">
+                        {/* Backdrop */}
+                        <div
+                            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                            onClick={() => { setShowAttendeesSheet(false); setAttendeesSearch(''); }}
+                        />
+                        {/* Sheet */}
+                        <div className="relative bg-white dark:bg-background-dark rounded-t-3xl shadow-2xl flex flex-col max-h-[80vh] z-10">
+                            {/* Drag handle */}
+                            <div className="flex justify-center pt-3 pb-1">
+                                <div className="w-10 h-1 rounded-full bg-gray-300 dark:bg-white/20" />
+                            </div>
+                            {/* Header */}
+                            <div className="flex items-center justify-between px-5 py-3 border-b border-border-light dark:border-white/10">
+                                <h3 className="text-text-dark dark:text-white text-lg font-bold">{t('events.whosJoining')}</h3>
+                                <button
+                                    onClick={() => { setShowAttendeesSheet(false); setAttendeesSearch(''); }}
+                                    className="size-8 flex items-center justify-center rounded-full bg-gray-100 dark:bg-white/10 text-text-muted dark:text-white/60"
+                                >
+                                    <span className="material-symbols-outlined text-[18px]">close</span>
+                                </button>
+                            </div>
+                            {/* Search */}
+                            <div className="px-5 py-3">
+                                <div className="flex items-center gap-2 bg-gray-50 dark:bg-white/5 border border-border-light dark:border-white/10 rounded-full px-3 h-10">
+                                    <span className="material-symbols-outlined text-text-muted dark:text-white/40 text-[20px]">search</span>
+                                    <input
+                                        autoFocus
+                                        className="flex-1 bg-transparent text-sm text-text-dark dark:text-white placeholder:text-text-muted/60 dark:placeholder:text-white/30 focus:outline-none"
+                                        placeholder={t('events.searchAttendees')}
+                                        value={attendeesSearch}
+                                        onChange={e => setAttendeesSearch(e.target.value)}
+                                    />
+                                    {attendeesSearch && (
+                                        <button onClick={() => setAttendeesSearch('')}>
+                                            <span className="material-symbols-outlined text-text-muted dark:text-white/40 text-[18px]">cancel</span>
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                            {/* List */}
+                            <div className="overflow-y-auto flex-1 px-5 pb-6">
+                                {attendeesData
+                                    .filter(a => !attendeesSearch || (a.name || '').toLowerCase().includes(attendeesSearch.toLowerCase()))
+                                    .map(attendee => {
+                                        const age = attendee.birthDate ? new Date().getFullYear() - new Date(attendee.birthDate).getFullYear() : null;
+                                        const imgUrl = attendee.isAvatarMode
+                                            ? (attendee.avatarId ? getAvatarUrl(attendee.avatarId) : getAvatar(attendee.uid))
+                                            : (attendee.images?.find(img => img) || 'https://via.placeholder.com/150');
+                                        return (
+                                            <button
+                                                key={attendee.uid}
+                                                onClick={() => { setShowAttendeesSheet(false); navigate(`/profile/${attendee.uid}`); }}
+                                                className="flex items-center gap-3 w-full py-3 border-b border-border-light dark:border-white/10 last:border-0 active:bg-gray-50 dark:active:bg-white/5 transition-colors"
+                                            >
+                                                <div className="size-11 rounded-full overflow-hidden bg-gray-200 shrink-0">
+                                                    <img src={imgUrl} alt={attendee.name} className="w-full h-full object-cover" />
+                                                </div>
+                                                <div className="text-left">
+                                                    <p className="text-text-dark dark:text-white font-semibold text-sm">
+                                                        {attendee.name}{age ? `, ${age}` : ''}
+                                                    </p>
+                                                </div>
+                                                <span className="material-symbols-outlined text-text-muted dark:text-white/40 text-[18px] ms-auto rtl-mirror">chevron_right</span>
+                                            </button>
+                                        );
+                                    })
+                                }
+                                {attendeesData.filter(a => !attendeesSearch || (a.name || '').toLowerCase().includes(attendeesSearch.toLowerCase())).length === 0 && (
+                                    <p className="text-center text-text-muted dark:text-white/40 py-8 text-sm">{t('events.noResults')}</p>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
         </div >
     );

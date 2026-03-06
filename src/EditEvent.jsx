@@ -224,6 +224,7 @@ const EditEvent = () => {
                 imageUrl: eventImage,
                 imagePosition: backgroundPosition,
                 title: eventName,
+                titleLowerCase: eventName.toLowerCase(),
                 description: description,
                 type: selectedEventType,
                 isPrivate: isPrivate,
@@ -249,6 +250,7 @@ const EditEvent = () => {
                     ...eventData,
                     createdBy: userUid,
                     attendees: [userUid],
+                    attendeesCount: 1,
                     createdAt: serverTimestamp()
                 });
             }

@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run build)",
+      "Bash(node backfill.js)",
+      "Bash(node -e \"const fs=require\\(''fs''\\); const buf=fs.readFileSync\\(''backfill.js''\\); console.log\\(''BOM:'', buf[0].toString\\(16\\), buf[1].toString\\(16\\), buf[2].toString\\(16\\)\\)\")",
+      "Bash(powershell -Command \":*)",
+      "Bash(npm list firebase-admin)",
+      "Bash(npm install firebase-admin --save-dev)",
+      "Bash(gcloud auth application-default print-access-token)",
+      "Read(//c/ophir/placetodate3/$APPDATA/firebase/**)",
+      "Read(//c/ophir/placetodate3/$APPDATA/**)",
+      "Read(//c/Users/ophir/AppData/Roaming/firebase/**)",
+      "Read(//c/Users/ophir/.config/**)",
+      "Read(//c/Users/ophir/.config/firebase/**)",
+      "Bash(powershell -Command \"Get-ChildItem -Recurse ''C:/Users/ophir/AppData'' -Filter ''*firebase*'' 2>$null | Select-Object -First 10 FullName\")",
+      "Bash(powershell -Command \"Get-ChildItem -Recurse ''C:/Users/ophir/AppData'' -Filter ''*firebase*'' | Select-Object -First 10 | ForEach-Object { $_FullName }\")",
+      "Bash(node -e \"try{const c=require\\(''firebase-tools/lib/api''\\);console.log\\(''ok''\\)}catch\\(e\\){console.log\\(e.message\\)}\")",
+      "Bash(node -e \"const p=require.resolve\\(''firebase-tools''\\); console.log\\(p\\)\")",
+      "Bash(node -e \":*)",
+      "Read(//tmp/**)",
+      "Bash(node backfill_run.mjs)",
+      "Bash(node -e \"const c=require\\(''configstore''\\); const s=new c\\(''firebase-tools''\\); const aa=s.get\\(''additionalAccounts''\\); require\\(''fs''\\).writeFileSync\\(''C:/ophir/placetodate3/token.tmp'', aa[''0''].tokens.access_token, ''utf8''\\);\")",
+      "Bash(node -e \"const {execSync} = require\\(''child_process''\\); try { require\\(''sharp''\\); console.log\\(''sharp available''\\); } catch\\(e\\) { console.log\\(''sharp not available:'', e.message\\); }\")"
+    ]
+  }
+}
